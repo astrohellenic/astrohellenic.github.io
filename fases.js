@@ -10,8 +10,17 @@
 (function () {
   const LIMITE_RAIOS = 15, LIMITE_COMBUSTO = 9;
   const EXTERNOS = ['Mars', 'Jupiter', 'Saturn'];
+  /* Estação = o planeta parece parado: velocidade (graus por dia, vinda do motor) abaixo de 10% da velocidade média dele.
+     Os textos antigos não dão um número; os 10% são escolha nossa, e é só mudar aqui. */
+  const VEL_MEDIA = { Mercury: 1.383, Venus: 1.2, Mars: 0.524, Jupiter: 0.0831, Saturn: 0.0335 };
+  const FRACAO_ESTACAO = 0.10;
 
-  function faseDoPlaneta(id, lonPlaneta, lonSol, retro) {
+  function velocidadeDoMotor(o) {
+    const v = o ? parseFloat(o.velocidade) : NaN;
+    return isNaN(v) ? undefined : v;
+  }
+
+  function faseDoPlaneta(id, lonPlaneta, lonSol, retro, vel) {
     if (id === 'Sun') return null;
     const adiante = (((lonPlaneta - lonSol) % 360) + 360) % 360; // graus adiante do Sol, de 0 a 360
     const dist = adiante > 180 ? 360 - adiante : adiante;         // distância ao Sol, de 0 a 180
@@ -22,28 +31,34 @@
     } else if (EXTERNOS.indexOf(id) >= 0) {
       qualidade = lado === 'matutino' ? (retro ? 'calor' : 'umidade') : (retro ? 'secura' : 'frio');
     }
+    /* 1ª estação = o planeta para de andar para frente e vai retrogradar; 2ª = para de retrogradar e volta ao movimento direto.
+       Nos de fora a 1ª fica do lado matutino e a 2ª do vespertino; em Vênus e Mercúrio é ao contrário (vespertino primeiro, matutino depois). */
+    let estacao = null;
+    if (typeof vel === 'number' && VEL_MEDIA[id] && Math.abs(vel) < VEL_MEDIA[id] * FRACAO_ESTACAO) {
+      const externo = EXTERNOS.indexOf(id) >= 0;
+      estacao = ((lado === 'matutino') === externo) ? 1 : 2;
+    }
     return {
-      lado, dist, qualidade,
+      lado, dist, qualidade, estacao,
       combusto: dist < LIMITE_COMBUSTO,
       sobRaios: dist < LIMITE_RAIOS
     };
   }
-  /* Palavra curta para a mandala: só o essencial (sob os raios manda; senão, o lado). */
-  function faseCurta(f) {
+  /* Marcas da mandala, ao lado do grau e do ℞: M (matutino) ou V (vespertino) e, quando o planeta está parado, "est". */
+  function faseLetras(f) {
     if (!f) return '';
-    if (f.combusto) return 'combusto';
-    if (f.sobRaios) return 'sob os raios';
-    return f.lado;
+    return (f.lado === 'matutino' ? 'M' : 'V') + (f.estacao ? ' est' : '');
   }
   /* Linhas para a tabela técnica: lado, quarto de Ptolomeu (se houver) e sob os raios/combusto (se for o caso). */
   function fasesLinhas(f) {
     if (!f) return [];
     const l = [f.lado];
+    if (f.estacao) l.push(f.estacao + 'ª estação');
     if (f.qualidade) l.push(f.qualidade);
     if (f.combusto) l.push('combusto'); else if (f.sobRaios) l.push('sob os raios');
     return l;
   }
-  const api = { faseDoPlaneta, faseCurta, fasesLinhas };
+  const api = { faseDoPlaneta, faseLetras, fasesLinhas, velocidadeDoMotor };
   if (typeof window !== 'undefined') Object.assign(window, api);
   if (typeof module !== 'undefined') module.exports = api;
 })();

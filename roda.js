@@ -386,8 +386,8 @@ function desenharRodaSVG(o) {
       retro: item ? Boolean(item.retro) : false,
       eclLat: item ? (item.lat || 0) : 0,
       aScreen: eclToScreenAngle(absDeg, house1RefAbs),
-      /* palavra curta da fase (matutino, vespertino, sob os raios, combusto) logo abaixo do grau; só na mandala principal (fases.js) */
-      fase: (!ferr && typeof faseDoPlaneta === 'function') ? faseCurta(faseDoPlaneta(p.id, absDeg, pObj.Sun.abs, item ? Boolean(item.retro) : false)) : ''
+      /* M (matutino) ou V (vespertino), mais "est" quando o planeta está parado, ao lado do grau e do ℞, em todas as mandalas (fases.js) */
+      fase: (typeof faseDoPlaneta === 'function') ? faseLetras(faseDoPlaneta(p.id, absDeg, pObj.Sun.abs, item ? Boolean(item.retro) : false, item ? item.vel : undefined)) : ''
     });
   });
 
@@ -1036,9 +1036,8 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     const ordem = outerRingItems.map((it, i) => i).sort((a, b) => (outerRingItems[a].type === 'planet' ? 0 : 1) - (outerRingItems[b].type === 'planet' ? 0 : 1));
     ordem.forEach(i => {
       const it = outerRingItems[i], q = pos[i];
-      const txt = formatDegMin(it.deg) + (it.retro ? ' ℞' : '');
-      const w = Math.max(txt.length * q.fs * 0.6, (it.fase || '').length * 7.5 * 0.55) + 4;
-      const extraFase = it.fase ? 9 : 0; // a linha da fase (letra pequena) fica logo abaixo do grau
+      const txt = formatDegMin(it.deg) + (it.retro ? ' ℞' : '') + (it.fase ? ' ' + it.fase : '');
+      const w = txt.length * q.fs * 0.6 + 4;
       const cands = [];
       [0, 12, 24, 36].forEach(ex => [0, 1, -1, 2, -2, 3, -3, 4, -4].forEach(k => cands.push({ dx: k * 12, dy: q.dy0 + ex })));
       cands.push({ dx: 0, dy: -(q.r + 8) }, { dx: 12, dy: -(q.r + 8) }, { dx: -12, dy: -(q.r + 8) });
@@ -1046,11 +1045,11 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
       cands.sort((a, b) => a.custo - b.custo);
       let esc = cands.find(c => {
         const x = q.p.x + c.dx, y = q.p.y + c.dy;
-        return !bate({ x1: x - w / 2, x2: x + w / 2, y1: y - q.fs, y2: y + 3 + extraFase }, i);
+        return !bate({ x1: x - w / 2, x2: x + w / 2, y1: y - q.fs, y2: y + 3 }, i);
       }) || cands[0];
       it.rotDx = esc.dx; it.rotDy = esc.dy;
       const x = q.p.x + esc.dx, y = q.p.y + esc.dy;
-      caixas.push({ x1: x - w / 2, x2: x + w / 2, y1: y - q.fs, y2: y + 3 + extraFase });
+      caixas.push({ x1: x - w / 2, x2: x + w / 2, y1: y - q.fs, y2: y + 3 });
     });
   }
   outerRingItems.forEach(item => {
@@ -1109,9 +1108,9 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     .filter(item => item.type === 'planet')
     .sort((a, b) => ORDEM_CALDAICA.indexOf(a.id) - ORDEM_CALDAICA.indexOf(b.id))
     .forEach(item => {
-      let retroSymbol = item.retro ? `<tspan fill="${epoca ? TERRACOTA : '#dc2626'}" font-weight="900"> ℞</tspan>` : '';
+      const corMarca = epoca ? TERRACOTA : '#dc2626'; // ℞ e M/V: o mesmo vermelho
+      let retroSymbol = (item.retro ? `<tspan fill="${corMarca}" font-weight="900"> ℞</tspan>` : '') + (item.fase ? `<tspan fill="${corMarca}" font-weight="900"> ${item.fase}</tspan>` : '');
       const estiloGrau = `font-size="10.5" font-weight="800" fill="${tinta.inkPlaneta}" text-anchor="middle" stroke="${tinta.halo}" stroke-width="3.5" paint-order="stroke fill"`;
-      const faseTspan = (x) => item.fase ? `<tspan x="${x}" dy="9" font-size="7.5" font-weight="600" stroke-width="3">${item.fase}</tspan>` : '';
 
       /* POSIÇÃO (formato): no estilo Astro Hellenic o planeta fica sempre na posição real (ângulo da longitude, raio da
          latitude), sem desvio nem empilhamento, e o fio sai do disco do miolo (R.Aspects); no francês ele pode ser
@@ -1138,13 +1137,13 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
           luaFrac: (1 - Math.cos(elong * Math.PI / 180)) / 2, luaCrescente: elong < 180,
           luaInvertida: (currentGeo && currentGeo.lat < 0)
         });
-        svg += `<text x="${(pPonto.x + item.rotDx).toFixed(1)}" y="${(pPonto.y + item.rotDy).toFixed(1)}" ${estiloGrau}>${formatDegMin(item.deg)}${retroSymbol}${faseTspan((pPonto.x + item.rotDx).toFixed(1))}</text>`;
+        svg += `<text x="${(pPonto.x + item.rotDx).toFixed(1)}" y="${(pPonto.y + item.rotDy).toFixed(1)}" ${estiloGrau}>${formatDegMin(item.deg)}${retroSymbol}</text>`;
         return;
       }
 
       svg += `<g transform="translate(${pPonto.x}, ${pPonto.y})">
         <g transform="scale(0.36) translate(-50, -50)">${papiro ? getIconeFragmento('planeta', item.id, data) : (ferr ? ferr.fragmentoPlaneta(item.id) : planetIconFragment(item.id))}</g>
-        <text x="${item.rotDx}" y="${item.rotDy}" ${estiloGrau}>${formatDegMin(item.deg)}${retroSymbol}${faseTspan(item.rotDx)}</text>
+        <text x="${item.rotDx}" y="${item.rotDy}" ${estiloGrau}>${formatDegMin(item.deg)}${retroSymbol}</text>
       </g>`;
     });
 

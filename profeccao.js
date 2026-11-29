@@ -488,11 +488,11 @@
                 Sizigia: { grau_absoluto: sizigiaData.grau_absoluto !== undefined ? parseFloat(sizigiaData.grau_absoluto) : 0 },
                 Sol: { grau_absoluto: calcularAbsolutoRS(planetas.Sol), retro: false },
                 Lua: { grau_absoluto: calcularAbsolutoRS(planetas.Lua), retro: false },
-                Mercúrio: { grau_absoluto: calcularAbsolutoRS(planetas.Mercurio), retro: checkRetroRS(planetas.Mercurio) },
-                Vênus: { grau_absoluto: calcularAbsolutoRS(planetas.Venus), retro: checkRetroRS(planetas.Venus) },
-                Marte: { grau_absoluto: calcularAbsolutoRS(planetas.Marte), retro: checkRetroRS(planetas.Marte) },
-                Júpiter: { grau_absoluto: calcularAbsolutoRS(planetas.Jupiter), retro: checkRetroRS(planetas.Jupiter) },
-                Saturno: { grau_absoluto: calcularAbsolutoRS(planetas.Saturno), retro: checkRetroRS(planetas.Saturno) }
+                Mercúrio: { grau_absoluto: calcularAbsolutoRS(planetas.Mercurio), retro: checkRetroRS(planetas.Mercurio), vel: velocidadeDoMotor(planetas.Mercurio) },
+                Vênus: { grau_absoluto: calcularAbsolutoRS(planetas.Venus), retro: checkRetroRS(planetas.Venus), vel: velocidadeDoMotor(planetas.Venus) },
+                Marte: { grau_absoluto: calcularAbsolutoRS(planetas.Marte), retro: checkRetroRS(planetas.Marte), vel: velocidadeDoMotor(planetas.Marte) },
+                Júpiter: { grau_absoluto: calcularAbsolutoRS(planetas.Jupiter), retro: checkRetroRS(planetas.Jupiter), vel: velocidadeDoMotor(planetas.Jupiter) },
+                Saturno: { grau_absoluto: calcularAbsolutoRS(planetas.Saturno), retro: checkRetroRS(planetas.Saturno), vel: velocidadeDoMotor(planetas.Saturno) }
             }
         };
 
