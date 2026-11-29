@@ -1087,3 +1087,8 @@ Na conversa ele não lê algarismo romano ("fica lendo letra no lugar do número
 - Pergunta é pergunta mesmo sem "?": "por que...", "o que está acontecendo", "de onde puxa", "é dali que puxa?". Na dúvida se é pergunta ou pedido, tratar como pergunta e responder.
 - Se a resposta exigir olhar algo (um arquivo, o código), olhar é leitura e pode; **mudar, testar rodando, commitar ou publicar não pode**. Terminou de responder, parar e esperar ele decidir.
 - Não oferecer o que eu "já comecei a fazer": se começou sem ele pedir, está errado; dizer a verdade, não fazer mais nada e esperar.
+
+## Fase do planeta em relação ao Sol (29/11/2026) — `fases.js`
+Cálculo puro (`faseDoPlaneta`, `faseCurta`, `fasesLinhas`): matutino = planeta ATRÁS do Sol no zodíaco, vespertino = ADIANTE; sob os raios < 15°, combusto < 9° (Paulo de Alexandria; mesma divisa da mancha do Sol em `roda.js`). Os quatro tempos de Ptolomeu (Tetrabiblos 1.8: umidade, calor, secura, frio) valem só para a Lua e para Saturno, Júpiter e Marte (a nota de Robert Hand diz que não há base para Mercúrio e Vênus). Planetas externos: umidade = matutino e direto, calor = matutino e retrógrado, secura = vespertino e retrógrado, frio = vespertino e direto (basta o sinal de retrógrado que o motor já manda, não precisa da velocidade). Lua: de 90° em 90° adiante do Sol.
+- **Mandala principal** (`roda.js`, só quando não é ferramenta): uma palavra pequena logo abaixo do grau (combusto, sob os raios, matutino ou vespertino). **Tabela técnica**: coluna FASE no fim (lado, quarto de Ptolomeu, sob os raios/combusto).
+- Mudou a regra? Mexa só em `fases.js` (mandala e tabela leem dele).

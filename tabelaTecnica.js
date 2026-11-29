@@ -212,8 +212,11 @@ function montarSVGPainelPrincipal(listaElementos) {
   const F_DODEC_GRAU = { size: 12, weight: 600 };
   const MARGEM_SEGURANCA = 4; // colchão pra pequenas imprecisões de medida (ex.: fonte ainda carregando)
 
+  const solAbs = (listaElementos.find(e => e.type === 'planet' && e.pId === 'Sun') || {}).abs;
   const linhas = listaElementos.map(el => {
     const absDeg = el.abs;
+    // Fase em relação ao Sol (fases.js): lado, quarto de Ptolomeu e sob os raios/combusto; só os planetas, sem o Sol
+    const fasePlaneta = (el.type === 'planet' && el.pId !== 'Sun' && typeof faseDoPlaneta === 'function' && solAbs !== undefined) ? fasesLinhas(faseDoPlaneta(el.pId, absDeg, solAbs, el.retro)) : [];
     const iconeSVG = getIconePontoTabelaSVG(el);
     const pointName = el.type === 'planet' ? (NOMES_PONTOS_TABELA[el.pId] || el.pId) : (NOMES_PONTOS_TABELA[el.key] || el.key);
     const signoSVG = getSignSVG(Math.floor(absDeg / 30), 18);
@@ -228,7 +231,7 @@ function montarSVGPainelPrincipal(listaElementos) {
     const signoNome = nomeSigno(Math.floor(absDeg / 30));
     const termoNome = nomePlaneta(TERMO_PLANET_BY_SYMBOL_TABELA[termoSimbolo]);
     const dodecSignoNome = nomeSigno(dodec.signIdx);
-    return { iconeSVG, pointName, signoSVG, grauBase, temRetro, latFormatted, termoIconeSVG, dodecSignoSVG, dodecGrauFormatted: dodec.degFormatted, signoNome, termoNome, dodecSignoNome };
+    return { fasePlaneta, iconeSVG, pointName, signoSVG, grauBase, temRetro, latFormatted, termoIconeSVG, dodecSignoSVG, dodecGrauFormatted: dodec.degFormatted, signoNome, termoNome, dodecSignoNome };
   });
 
   // Largura de cada coluna = o maior entre o rótulo do cabeçalho e o
@@ -241,6 +244,7 @@ function montarSVGPainelPrincipal(listaElementos) {
   let wTermo = medirLarguraTextoTabela('TERMO', F_HEADER.size, F_HEADER.weight);
   let wDodecSigno = medirLarguraTextoTabela('SIGNO', F_HEADER.size, F_HEADER.weight);
   let wDodecGrau = medirLarguraTextoTabela('GRAU', F_HEADER.size, F_HEADER.weight);
+  let wFase = medirLarguraTextoTabela('FASE', F_HEADER.size, F_HEADER.weight);
 
   const alturasLinha = [];
   linhas.forEach(l => {
@@ -252,6 +256,7 @@ function montarSVGPainelPrincipal(listaElementos) {
     wTermo = Math.max(wTermo, extrairTamanhoIconeSVG(l.termoIconeSVG).w, medirLarguraTextoTabela(l.termoNome, F_PONTO_LABEL.size, F_PONTO_LABEL.weight));
     wDodecSigno = Math.max(wDodecSigno, extrairTamanhoIconeSVG(l.dodecSignoSVG).w, medirLarguraTextoTabela(l.dodecSignoNome, F_PONTO_LABEL.size, F_PONTO_LABEL.weight));
     wDodecGrau = Math.max(wDodecGrau, medirLarguraTextoTabela(l.dodecGrauFormatted, F_DODEC_GRAU.size, F_DODEC_GRAU.weight));
+    l.fasePlaneta.forEach(t => { wFase = Math.max(wFase, medirLarguraTextoTabela(t, F_PONTO_LABEL.size, F_PONTO_LABEL.weight)); });
 
     const alturaLabel = Math.ceil(F_PONTO_LABEL.size * 1.3);
     alturasLinha.push(iconeTam.h + 2 + alturaLabel + PAD_Y * 2);
@@ -264,6 +269,7 @@ function montarSVGPainelPrincipal(listaElementos) {
   wTermo = Math.ceil(wTermo) + PAD_X * 2 + MARGEM_SEGURANCA;
   wDodecSigno = Math.ceil(wDodecSigno) + PAD_X * 2 + MARGEM_SEGURANCA;
   wDodecGrau = Math.ceil(wDodecGrau) + PAD_X * 2 + MARGEM_SEGURANCA;
+  wFase = Math.ceil(wFase) + PAD_X * 2 + MARGEM_SEGURANCA;
 
   const colX = { ponto: 0 };
   colX.signo = colX.ponto + wPonto;
@@ -272,7 +278,8 @@ function montarSVGPainelPrincipal(listaElementos) {
   colX.termo = colX.lat + wLat;
   colX.dodecSigno = colX.termo + wTermo;
   colX.dodecGrau = colX.dodecSigno + wDodecSigno;
-  const totalW = colX.dodecGrau + wDodecGrau;
+  colX.fase = colX.dodecGrau + wDodecGrau;
+  const totalW = colX.fase + wFase;
 
   const alturaHeaderLinha = Math.ceil(F_HEADER.size * 1.3) + PAD_Y * 2;
   const headerH = alturaHeaderLinha * 2;
@@ -301,6 +308,7 @@ function montarSVGPainelPrincipal(listaElementos) {
   svg += celulaHeader(colX.dodecSigno, 0, wDodecSigno + wDodecGrau, alturaHeaderLinha, 'DODECATEMÓRIA');
   svg += celulaHeader(colX.dodecSigno, alturaHeaderLinha, wDodecSigno, alturaHeaderLinha, 'SIGNO');
   svg += celulaHeader(colX.dodecGrau, alturaHeaderLinha, wDodecGrau, alturaHeaderLinha, 'GRAU');
+  svg += celulaHeader(colX.fase, 0, wFase, headerH, 'FASE');
 
   // glifo no centro da célula; com o nome embaixo quando os rótulos estão ligados
   function iconeComRotulo(iconeSVG, nome, x, cy) {
@@ -349,6 +357,13 @@ function montarSVGPainelPrincipal(listaElementos) {
 
     // Dodecatemória — Grau
     svg += celula(colX.dodecGrau, wDodecGrau, `<text x="${colX.dodecGrau + wDodecGrau / 2}" y="${cy}" font-size="${F_DODEC_GRAU.size}" font-weight="${F_DODEC_GRAU.weight}" fill="var(--preto-tinta)" text-anchor="middle" dominant-baseline="central">${escapeHtml(l.dodecGrauFormatted)}</text>`);
+
+    // Fase: uma palavra por linha (matutino/vespertino, o quarto de Ptolomeu, sob os raios/combusto); vazio para o que não é planeta
+    const nFase = l.fasePlaneta.length;
+    const textoFase = nFase
+      ? l.fasePlaneta.map((t, k) => `<text x="${colX.fase + wFase / 2}" y="${cy + (k - (nFase - 1) / 2) * 12}" font-size="${F_PONTO_LABEL.size}" font-weight="${F_PONTO_LABEL.weight}" fill="var(--preto-tinta)" text-anchor="middle" dominant-baseline="central">${escapeHtml(t)}</text>`).join('')
+      : `<text x="${colX.fase + wFase / 2}" y="${cy}" font-size="${F_LAT.size}" fill="var(--preto-tinta)" fill-opacity=".75" text-anchor="middle" dominant-baseline="central">-</text>`;
+    svg += celula(colX.fase, wFase, textoFase);
   });
 
   svg += `</g></svg>`;
