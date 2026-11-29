@@ -35,7 +35,7 @@ Só existem **dois azuis**, os dois azuis egípcios. Nenhum outro azul entra no 
 - Ar: cinza-azulado 6B7780 / A3ADB5
 - Água: azul egípcio claro 1F5FA3 / 4A8DD4
 
-**Mancha de combustão do Sol (decidido):** de 0 a 8 graus é o ocre (no escuro, o dourado de antes); de 8 a 15 graus é o laranja do fogo (o laranja de cada modo, o mesmo dos signos de fogo). No papiro é mais opaca; no claro e no escuro mantém o degradê de antes.
+**Mancha de combustão do Sol (decidido):** de 0 a 9 graus é o ocre (no escuro, o dourado de antes); de 9 a 15 graus é o laranja do fogo (o laranja de cada modo, o mesmo dos signos de fogo). No papiro é mais opaca; no claro e no escuro mantém o degradê de antes.
 
 **Mandala no céu (decidido):** as cores que o céu já usa hoje nos ícones e na mandala ficam EXATAMENTE como estão e entram na lista (temas.css, seção "Mandala no céu"). Só os signos (cores dos elementos) e os ícones dos termos (ocre) usam as mesmas cores do papiro e do modo claro.
 

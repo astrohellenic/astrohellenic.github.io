@@ -177,12 +177,12 @@ function corNivelMandala(nivel, alfa) {
 }
 window.corNivelMandala = corNivelMandala;
 
-/* MANCHA DE COMBUSTÃO / SOB OS RAIOS do Sol — as mesmas cores em todo lugar (paleta de época): de 0° a 8° (combusto, 53% do raio) é o ocre,
-   de 8° a 15° (sob os raios) é o laranja do fogo; cada um na versão do modo (claro/escuro). Nada muda por tema além da versão do modo. */
+/* MANCHA DE COMBUSTÃO / SOB OS RAIOS do Sol — as mesmas cores em todo lugar (paleta de época): de 0° a 9° (combusto, 60% do raio) é o ocre,
+   de 9° a 15° (sob os raios) é o laranja do fogo; cada um na versão do modo (claro/escuro). Nada muda por tema além da versão do modo. */
 function combustaoStopsSVG(escuro, papiro) {
   const pal = paletaEpoca(!!escuro);
   const [a0, a1, l0] = [0.75, 0.42, 0.42]; // mesmos valores em TODOS os temas: no papiro ela só parece mais opaca porque a folha por baixo é opaca
-  return `<stop offset="0%" stop-color="${pal.ocre}" stop-opacity="${a0}" /><stop offset="53%" stop-color="${pal.ocre}" stop-opacity="${a1}" /><stop offset="53%" stop-color="${pal.laranja}" stop-opacity="${l0}" /><stop offset="100%" stop-color="${pal.laranja}" stop-opacity="0" />`;
+  return `<stop offset="0%" stop-color="${pal.ocre}" stop-opacity="${a0}" /><stop offset="60%" stop-color="${pal.ocre}" stop-opacity="${a1}" /><stop offset="60%" stop-color="${pal.laranja}" stop-opacity="${l0}" /><stop offset="100%" stop-color="${pal.laranja}" stop-opacity="0" />`;
 }
 function combustaoStopsAuto() { return combustaoStopsSVG(document.documentElement.classList.contains('tema-escuro'), false); }
 
@@ -643,7 +643,7 @@ ${temaCeu ? ceuMandala.corpo : ''}`;
   }
   /* Sol sob os raios no PAPIRO: a mesma mancha, mas "pintada na folha" — uma lavagem de tinta ocre/terracota translúcida (sem o branco-amarelado
      do céu, que não existe no papel). Vale pra toda roda em papiro (Mandala, Profecção, Liberação, Sinastria, Relatório, capa). Raio = o de referência
-     (rSobRaiosGlow = 15° do Sol), igual em todos os estilos; a parte de dentro, mais amarela, vai até 8° (combusto: 8/15 = 53% do raio) e a de fora, terracota, de 8° a 15° (sob os raios). Cada mancha leva o próprio gradiente (id único) pra Sinastria desenhar duas rodas na mesma tela. */
+     (rSobRaiosGlow = 15° do Sol), igual em todos os estilos; a parte de dentro, mais amarela, vai até 9° (combusto: 9/15 = 60% do raio) e a de fora, terracota, de 9° a 15° (sob os raios). Cada mancha leva o próprio gradiente (id único) pra Sinastria desenhar duas rodas na mesma tela. */
   else if (sunItem && papiro) {
     const gid = `combustaoPapiro_${++__combustaoPapiroN}`;
     const posSol = polarToCart(cx, cy, pR, sunItem.aScreen);
