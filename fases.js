@@ -38,8 +38,12 @@
       const externo = EXTERNOS.indexOf(id) >= 0;
       estacao = ((lado === 'matutino') === externo) ? 1 : 2;
     }
+    /* Fase própria (Antíoco e Hefestião): os diurnos (Júpiter, Saturno) na fase matutina, os noturnos (Lua, Vênus, Marte) na vespertina;
+       Mercúrio, que é comum, nas duas. Só vale com 15° ou mais do Sol (Antíoco: abaixo disso o planeta não conta como matutino nem vespertino). */
+    const lonjeDoSol = dist >= LIMITE_RAIOS;
+    const propria = lonjeDoSol && (id === 'Mercury' || (['Jupiter', 'Saturn'].indexOf(id) >= 0 && lado === 'matutino') || (['Moon', 'Venus', 'Mars'].indexOf(id) >= 0 && lado === 'vespertino'));
     return {
-      lado, dist, qualidade, estacao,
+      lado, dist, qualidade, estacao, propria,
       combusto: dist < LIMITE_COMBUSTO,
       sobRaios: dist < LIMITE_RAIOS
     };
@@ -56,6 +60,7 @@
     if (f.estacao) l.push(f.estacao + 'ª estação');
     if (f.qualidade) l.push(f.qualidade);
     if (f.combusto) l.push('combusto'); else if (f.sobRaios) l.push('sob os raios');
+    if (f.propria) l.push('própria');
     return l;
   }
   const api = { faseDoPlaneta, faseLetras, fasesLinhas, velocidadeDoMotor };
