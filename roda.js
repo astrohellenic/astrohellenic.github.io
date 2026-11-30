@@ -386,8 +386,8 @@ function desenharRodaSVG(o) {
       retro: item ? Boolean(item.retro) : false,
       eclLat: item ? (item.lat || 0) : 0,
       aScreen: eclToScreenAngle(absDeg, house1RefAbs),
-      /* M (matutino) ou V (vespertino), mais "est" quando o planeta está parado, ao lado do grau e do ℞, em todas as mandalas (fases.js) */
-      fase: (typeof faseDoPlaneta === 'function') ? faseLetras(faseDoPlaneta(p.id, absDeg, pObj.Sun.abs, item ? Boolean(item.retro) : false, item ? item.vel : undefined)) : ''
+      /* M (matutino) ou V (vespertino), ao lado do grau e do ℞, em todas as mandalas (fases.js) */
+      fase: (typeof faseDoPlaneta === 'function') ? faseLetras(faseDoPlaneta(p.id, absDeg, pObj.Sun.abs, item ? Boolean(item.retro) : false)) : ''
     });
   });
 
