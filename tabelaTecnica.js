@@ -216,7 +216,7 @@ function montarSVGPainelPrincipal(listaElementos) {
   const linhas = listaElementos.map(el => {
     const absDeg = el.abs;
     // Fase em relação ao Sol (fases.js): lado, quarto de Ptolomeu e sob os raios/combusto; só os planetas, sem o Sol
-    const fasePlaneta = (el.type === 'planet' && el.pId !== 'Sun' && typeof faseDoPlaneta === 'function' && solAbs !== undefined) ? fasesLinhas(faseDoPlaneta(el.pId, absDeg, solAbs, el.retro)) : [];
+    const fasePlaneta = (el.type === 'planet' && el.pId !== 'Sun' && typeof faseDoPlaneta === 'function' && solAbs !== undefined) ? fasesLinhas(faseDoPlaneta(el.pId, absDeg, solAbs, el.retro, el.vel)) : [];
     const iconeSVG = getIconePontoTabelaSVG(el);
     const pointName = el.type === 'planet' ? (NOMES_PONTOS_TABELA[el.pId] || el.pId) : (NOMES_PONTOS_TABELA[el.key] || el.key);
     const signoSVG = getSignSVG(Math.floor(absDeg / 30), 18);
@@ -387,6 +387,7 @@ function renderPainelTecnico(data, containerId) {
       pObj[id] = {
         abs: item ? item.grau_absoluto : 0,
         retro: item ? Boolean(item.retro) : false,
+        vel: item ? item.vel : undefined,
         lat: item ? (parseFloat(item.lat) || 0) : 0
       };
     });
@@ -408,11 +409,11 @@ function renderPainelTecnico(data, containerId) {
     const listaElementos = [
       { type: 'planet', pId: 'Sun', abs: pObj.Sun.abs, retro: false, lat: pObj.Sun.lat },
       { type: 'planet', pId: 'Moon', abs: pObj.Moon.abs, retro: false, lat: pObj.Moon.lat },
-      { type: 'planet', pId: 'Mercury', abs: pObj.Mercury.abs, retro: pObj.Mercury.retro, lat: pObj.Mercury.lat },
-      { type: 'planet', pId: 'Venus', abs: pObj.Venus.abs, retro: pObj.Venus.retro, lat: pObj.Venus.lat },
-      { type: 'planet', pId: 'Mars', abs: pObj.Mars.abs, retro: pObj.Mars.retro, lat: pObj.Mars.lat },
-      { type: 'planet', pId: 'Jupiter', abs: pObj.Jupiter.abs, retro: pObj.Jupiter.retro, lat: pObj.Jupiter.lat },
-      { type: 'planet', pId: 'Saturn', abs: pObj.Saturn.abs, retro: pObj.Saturn.retro, lat: pObj.Saturn.lat },
+      { type: 'planet', pId: 'Mercury', abs: pObj.Mercury.abs, retro: pObj.Mercury.retro, vel: pObj.Mercury.vel, lat: pObj.Mercury.lat },
+      { type: 'planet', pId: 'Venus', abs: pObj.Venus.abs, retro: pObj.Venus.retro, vel: pObj.Venus.vel, lat: pObj.Venus.lat },
+      { type: 'planet', pId: 'Mars', abs: pObj.Mars.abs, retro: pObj.Mars.retro, vel: pObj.Mars.vel, lat: pObj.Mars.lat },
+      { type: 'planet', pId: 'Jupiter', abs: pObj.Jupiter.abs, retro: pObj.Jupiter.retro, vel: pObj.Jupiter.vel, lat: pObj.Jupiter.lat },
+      { type: 'planet', pId: 'Saturn', abs: pObj.Saturn.abs, retro: pObj.Saturn.retro, vel: pObj.Saturn.vel, lat: pObj.Saturn.lat },
       { type: 'item', key: 'Nodo Norte', abs: nodeAbs },
       { type: 'item', key: 'Nodo Sul', abs: (nodeAbs + 180) % 360 },
       { type: 'item', key: 'Sizígia', abs: syzAbs },
