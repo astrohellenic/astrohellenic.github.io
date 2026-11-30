@@ -10,10 +10,10 @@
 (function () {
   const LIMITE_RAIOS = 15, LIMITE_COMBUSTO = 9;
   const EXTERNOS = ['Mars', 'Jupiter', 'Saturn'];
-  /* Estação = o planeta parece parado: velocidade (graus por dia, vinda do motor) abaixo de 10% da velocidade média dele.
-     Os textos antigos não dão um número; os 10% são escolha nossa, e é só mudar aqui. */
-  const VEL_MEDIA = { Mercury: 1.383, Venus: 1.2, Mars: 0.524, Jupiter: 0.0831, Saturn: 0.0335 };
-  const FRACAO_ESTACAO = 0.10;
+  /* Estação = o instante em que a velocidade do planeta ZEROU (decisão do astrólogo: só o grau exato é estacionário; nos textos antigos a
+     estação é o ponto em que a retrogradação começa ou termina, não uma faixa de dias). Usa a velocidade que o motor devolve, em graus por
+     dia com quatro casas: zero nesse número = zerou. Nada de limite inventado. */
+  const COM_ESTACAO = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
 
   function velocidadeDoMotor(o) {
     const v = o ? parseFloat(o.velocidade) : NaN;
@@ -34,7 +34,7 @@
     /* 1ª estação = o planeta para de andar para frente e vai retrogradar; 2ª = para de retrogradar e volta ao movimento direto.
        Nos de fora a 1ª fica do lado matutino e a 2ª do vespertino; em Vênus e Mercúrio é ao contrário (vespertino primeiro, matutino depois). */
     let estacao = null;
-    if (typeof vel === 'number' && VEL_MEDIA[id] && Math.abs(vel) < VEL_MEDIA[id] * FRACAO_ESTACAO) {
+    if (typeof vel === 'number' && COM_ESTACAO.indexOf(id) >= 0 && vel === 0) {
       const externo = EXTERNOS.indexOf(id) >= 0;
       estacao = ((lado === 'matutino') === externo) ? 1 : 2;
     }
