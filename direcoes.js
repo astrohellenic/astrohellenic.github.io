@@ -558,7 +558,7 @@ function renderCircumambulaçõesUI() {
   if (!container || !currentCalculatedData) return;
 
   const data = currentCalculatedData;
-  if (!loteLiberadoNaRoda(selectedAphetesKey)) selectedAphetesKey = 'ASC'; // só lote que está na mandala
+  if (!loteLiberadoNaRoda(selectedAphetesKey) || !['ASC','Sun','Moon','Syz','fortune'].includes(selectedAphetesKey)) selectedAphetesKey = 'ASC'; // só lote que está na mandala
   const startAbsDeg = obterGrauEfetivoAfeta(selectedAphetesKey, data);
   const birthDate = new Date(currentMoment);
 
@@ -567,13 +567,7 @@ function renderCircumambulaçõesUI() {
     { key: "Sun", type: "planet" },
     { key: "Moon", type: "planet" },
     { key: "Syz", type: "item" },
-    { key: "fortune", type: "item" },
-    { key: "spirit", type: "item" },
-    { key: "venus", type: "item" },
-    { key: "mercury", type: "item" },
-    { key: "mars", type: "item" },
-    { key: "jupiter", type: "item" },
-    { key: "saturn", type: "item" }
+    { key: "fortune", type: "item" }
   ];
 
   const tabelaDirecoes = calcular12SignosCircumambulatoria(startAbsDeg, birthDate, data);
