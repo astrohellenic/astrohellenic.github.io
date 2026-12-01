@@ -743,13 +743,7 @@ const LOTE_ICON_KEY_SELETOR = {
    informação duas vezes. */
 const OPCOES_ROTACAO_CASA1 = [
   { key: 'ASC', label: 'Ascendente' },
-  { key: 'fortune', label: 'Fortuna' },
-  { key: 'spirit', label: 'Espírito' },
-  { key: 'mercury', label: 'Necessidade' },
-  { key: 'venus', label: 'Eros' },
-  { key: 'mars', label: 'Coragem' },
-  { key: 'jupiter', label: 'Vitória' },
-  { key: 'saturn', label: 'Nêmesis' }
+  { key: 'fortune', label: 'Fortuna' }
 ];
 
 /* Ícone novo pra cada opção do seletor — vem da mesma função central
@@ -788,6 +782,7 @@ function injetarBotaoRotacaoNaBarraSuperior() {
   const tamanhoIcone = 28;
 
   normalizarLoteCasa1(); // só se pode girar a Casa 1 num lote que está na mandala
+  if (!OPCOES_ROTACAO_CASA1.some(o => o.key === selectedHouse1Lot)) selectedHouse1Lot = 'ASC'; // a rotação só existe pro Ascendente e pra Fortuna
   const iconContent = getIconeOpcaoRotacaoCasa1(selectedHouse1Lot, tamanhoIcone);
 
   const itensMenuHTML = OPCOES_ROTACAO_CASA1.filter(opcao => loteLiberadoNaRoda(opcao.key)).map(opcao => `
