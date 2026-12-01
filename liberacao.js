@@ -455,7 +455,7 @@ function calcularSubperiodosL4(l3SignIdx, l3Start, l3End) {
 }
 
 function renderLiberacaoUI() {
-  if (!loteLiberadoNaRoda(selectedZRPhase)) selectedZRPhase = 'fortune'; // só lote que está na mandala (a Fortuna sempre está)
+  if (!loteLiberadoNaRoda(selectedZRPhase) || !['fortune','spirit','venus','mercury'].includes(selectedZRPhase)) selectedZRPhase = 'fortune'; // só lote que está na mandala (a Fortuna sempre está)
   const container = document.getElementById("mandala-container");
   if (!container || !currentCalculatedData) return;
 
@@ -600,10 +600,7 @@ function renderLiberacaoUI() {
     { key: "fortune" },
     { key: "spirit" },
     { key: "venus" },
-    { key: "mercury" },
-    { key: "mars" },
-    { key: "jupiter" },
-    { key: "saturn" }
+    { key: "mercury" }
   ];
 
   const loteLabelsZR = {
