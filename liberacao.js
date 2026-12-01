@@ -747,7 +747,7 @@ function renderLiberacaoUI() {
         </div>
 
         <!-- CABEÇALHO PADRÃO (o mesmo de todas as ferramentas), com "Lote tal na Casa 1": a Liberação sempre gira em torno de um lote. -->
-        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: selectedZRPhase, tintaSobreFolha: true })}
+        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: 'fortune', tintaSobreFolha: true })}
       </div>
 
       <div id="liberacaoMandalaCapture" class="cartao" style="width: 100%; margin: 0 0 20px; padding: 12px 10px; box-sizing: border-box;">
@@ -755,7 +755,7 @@ function renderLiberacaoUI() {
         <div id="liberacaoMandalaImgHost">
           <div style="max-width: max(480px, min(100%, calc(100vh - 260px))); margin: 0 auto;">
             ${gerarMandalaNatalZR(currentCalculatedData, {
-              loteCasa1: selectedZRPhase,
+              loteCasa1: 'fortune',
               l1SignIdx: l1HighlightSignIdx,
               l2SignIdx: l2HighlightSignIdx,
               l3SignIdx: l3HighlightSignIdx,
@@ -817,7 +817,7 @@ async function montarImagemLiberacao(opc) {
   }
   if (opc.cabecalho) {
     const k = Math.min(1, W / 960);
-    const grupo = montarCabecalhoMandalaGrupoSVG(currentCalculatedData, 2, cores, selectedZRPhase)
+    const grupo = montarCabecalhoMandalaGrupoSVG(currentCalculatedData, 2, cores, 'fortune')
       .replace(/'Cinzel', serif/g, 'serif').replace(/'Montserrat', sans-serif/g, 'sans-serif');
     partes += `<g transform="translate(${(W - 960 * k) / 2}, ${y}) scale(${k})">${grupo}</g>`;
     y += (79 * k) + 16;
