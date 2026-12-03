@@ -152,6 +152,8 @@
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   let redirectUrlForm = null;
   let abrirAgendaConfig = false;
+  /* a configuração (agenda em seguida + redirecionamento) chega por rede; quem já é cliente segue sozinho e não pode passar adiante antes dela */
+  let configChegou; const configPronta = new Promise(r => { configChegou = r; });
 
   /* CARREGA O LOGO PERSONALIZADO AO ABRIR A PÁGINA */
   document.addEventListener('DOMContentLoaded', async () => {
@@ -176,7 +178,7 @@
       }
     } catch (e) {
       console.error("Erro ao carregar logo:", e);
-    }
+    } finally { configChegou(); }
   });
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -576,6 +578,7 @@
 
   /* DEPOIS DE TER O CADASTRO DO CLIENTE (recém-criado ou reconhecido pelo e-mail): avisa o webhook (sem agenda) e vai pra agenda ou pro redirecionamento */
   async function concluirEnvio(novoClienteId, nomeCompleto) {
+    await Promise.race([configPronta, new Promise(r => setTimeout(r, 5000))]); /* espera a configuração da agenda chegar (no máximo 5 s) */
     /* {USER} e {CLIENTE} no link de redirecionamento viram o id do astrólogo e do cliente recém-cadastrado (página de agendar) */
     /* link com &agenda=1 (caixinha em Configurações → Captação): depois do envio abre a agenda do astrólogo, no lugar do redirecionamento */
     const agendaParam = new URLSearchParams(window.location.search).get('agenda'); /* &agenda=0 no link: este serviço não usa agenda (vale mesmo com a caixinha marcada em Configurações → Captação) */
