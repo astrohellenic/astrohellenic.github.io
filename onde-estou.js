@@ -1,7 +1,7 @@
 /* ==========================================
    ONDE ESTOU HOJE — módulo puro (sem tela), prefixo `oe`
    Dado UM mapa (data, hora, local), diz em que ponto o tempo de hoje está em cada técnica:
-   Circumambulação pelo Ascendente (termo e aspecto), Liberação Zodiacal de Fortuna/Espírito/Eros (níveis 1 a 4),
+   Circumambulação pelo Ascendente (termo e aspecto), Liberação Zodiacal de Fortuna/Espírito/Eros/Necessidade (níveis 1 a 4),
    Decênios (níveis 1 a 3) e Profecção (ano, mês e passo de 60 horas).
 
    Quem usa: o Hellenic Daily (hoje o caderno do astrólogo, no Falando de Astrologia, que carrega este arquivo do site do Astro Hellenic).
@@ -65,14 +65,15 @@ async function oeBuscarMapa(nasc, fetchFn) {
   };
 }
 
-/* ---------- lotes (mandala.js: calculateSevenLots e calculateValensLots, só os três pedidos; a chave `venus` é o Eros de Valens) ---------- */
+/* ---------- lotes (mandala.js: calculateSevenLots e calculateValensLots, só os quatro pedidos; as chaves `venus` e `mercury` são o Eros e a Necessidade de Valens) ---------- */
 function oeLotes(m) {
   const dia = ((m.Sun - m.asc + 360) % 360) >= 180;
   const n = (x) => (x + 36000) % 360;
   const fort = n(dia ? (m.asc + m.Moon - m.Sun) : (m.asc + m.Sun - m.Moon));
   const esp = n(dia ? (m.asc + m.Sun - m.Moon) : (m.asc + m.Moon - m.Sun));
   const eros = n(dia ? (m.asc + esp - fort) : (m.asc + fort - esp)); // Eros de VALENS (Fortuna → Daimon), o mesmo da Liberação (mandala.js: calculateValensLots)
-  return { dia, fortune: fort, spirit: esp, venus: eros };
+  const nec = n(dia ? (m.asc + fort - esp) : (m.asc + esp - fort)); // Necessidade de VALENS (Daimon → Fortuna)
+  return { dia, fortune: fort, spirit: esp, venus: eros, mercury: nec };
 }
 
 /* ---------- seita de cada planeta (planetIcons.js: planetaEstaNaSeita): true = na seita do mapa, false = fora ---------- */
@@ -199,7 +200,8 @@ async function ondeEstouHoje(nasc, agora, fetchFn) {
     liberacao: {
       fortune: oeLiberacao(lotes.fortune, lotes.fortune, false, nascDate, agora),
       spirit: oeLiberacao(lotes.spirit, lotes.fortune, true, nascDate, agora),
-      venus: oeLiberacao(lotes.venus, lotes.fortune, false, nascDate, agora)
+      venus: oeLiberacao(lotes.venus, lotes.fortune, false, nascDate, agora),
+      mercury: oeLiberacao(lotes.mercury, lotes.fortune, false, nascDate, agora)
     },
     decenios: oeDecenios(m, nascDate, agora),
     profeccao: await oeProfeccao(m, n, nascDate, agora, fetchFn)

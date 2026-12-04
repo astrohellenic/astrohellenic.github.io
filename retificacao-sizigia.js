@@ -777,6 +777,9 @@ const RZ_LOTE_NOME = { fortune: 'Fortuna', spirit: 'Espírito', venus: 'Eros', m
 const RZ_AFETA_NOME = Object.assign({ ASC: 'Ascendente', Sun: 'Sol', Moon: 'Lua', seita: 'Luminar da seita', Syz: 'Sizígia' }, RZ_LOTE_NOME);
 /* os nomes que as ferramentas usam no seletor (direcoes.js / liberacao.js) */
 const RZ_AFETA_TITULO = { ASC: 'Ascendente', Sun: 'Sol', Moon: 'Lua', Syz: 'Sizígia Prenatal', fortune: 'Lote da Fortuna', spirit: 'Lote do Espírito', venus: 'Lote de Eros', mercury: 'Lote da Necessidade', mars: 'Lote da Coragem', jupiter: 'Lote da Vitória', saturn: 'Lote de Nêmesis' };
+/* na Liberação, Eros e Necessidade são os de Valens: ícone em selo (liberacao.js) e nome próprio */
+const RZ_ZR_VALENS = { venus: 'Eros (Valens)', mercury: 'Necessidade (Valens)' };
+function rzIconeZR(chave, tam) { return (RZ_ZR_VALENS[chave] && typeof getLotIconSVG === 'function') ? getLotIconSVG(chave) : rzIconeAfeta(chave, tam); }
 const RZ_AFETAS = ['ASC', 'Sun', 'Moon', 'Syz'].concat(RZ_LOTES);   // o luminar da seita é o Sol (de dia) ou a Lua (de noite): já estão na lista, o nome só avisa qual é
 let rzDiurnoAtual = true;         // o horário em teste é diurno? (decide o luminar da seita)
 
@@ -836,6 +839,9 @@ function rzContextoFatos(r) {
   const pontos = { ASC: asc, Sun: sol, Moon: lua, seita: diurno ? sol : lua, Syz: r.sizigia.luaLon };
   calculateSevenLots(asc, diurno, po).forEach(l => { pontos[l.key] = l.deg; });
   if (cand.horario && !(r.sol && r.lua)) pontos.fortune = cand.horario.fortuna;
+  // Liberação por Eros e Necessidade: os de VALENS (a mesma conta de liberacao.js, mandala.js). A Circumambulação segue com os pontos de cima.
+  const pontosZR = Object.assign({}, pontos);
+  calculateValensLots(asc, diurno, po).forEach(l => { pontosZR[l.key] = l.deg; });
   const memo = {}, memoRaios = {};
   const planetas = { Sun: sol, Moon: lua, Mercury: r.posicoes.Mercury, Venus: r.posicoes.Venus, Mars: r.posicoes.Mars, Jupiter: r.posicoes.Jupiter, Saturn: r.posicoes.Saturn };
   return {
@@ -843,7 +849,7 @@ function rzContextoFatos(r) {
     raios: (chave) => memoRaios[chave] || (memoRaios[chave] = rqRaiosAspectos(planetas, pontos[chave] !== undefined ? pontos[chave] : asc, nasc, e.lat)),
     circ: (chave) => memo[chave] || (memo[chave] = rqCircumambulacao(pontos[chave] !== undefined ? pontos[chave] : asc, nasc, e.lat)),
     // Liberação: o L1 começa no signo do lote; no Espírito, se cai no mesmo signo da Fortuna, começa no signo seguinte (Valens IV.V, como liberacao.js)
-    signoZR: (lote) => { const sg = rzSignoDe(pontos[lote]); return (lote === 'spirit' && sg === rzSignoDe(pontos.fortune)) ? (sg + 1) % 12 : sg; }
+    signoZR: (lote) => { const sg = rzSignoDe(pontosZR[lote]); return (lote === 'spirit' && sg === rzSignoDe(pontos.fortune)) ? (sg + 1) % 12 : sg; }
   };
 }
 
@@ -851,10 +857,10 @@ function rzContextoFatos(r) {
 function rzLinhaTecnica(ctx, t, d, n, paraRelatorio, dFim) {
   if (dFim) {
     const um = (dd, rot) => `<div><span class="texto-apagado">${rot}</span> ${rzLinhaTecnica(ctx, t, dd, n, false)}</div>`;
-    const ico0 = rzIconeAfeta(t.chave, 18);
+    const ico0 = t.tipo === 'zr' ? rzIconeZR(t.chave, 18) : rzIconeAfeta(t.chave, 18);
     return `${paraRelatorio ? `${ico0} <strong>${t.tipo === 'circ' ? 'Circumambulação' : 'Liberação'}</strong>` : ''}${um(d, 'No começo')}${um(dFim, 'No fim')}`;
   }
-  const ico = rzIconeAfeta(t.chave, 18);
+  const ico = t.tipo === 'zr' ? rzIconeZR(t.chave, 18) : rzIconeAfeta(t.chave, 18);
   const cab = (nomeTec) => paraRelatorio ? `${ico} <strong>${nomeTec}</strong>` : '';     // na tela o seletor já mostra o ícone e o nome: não repetir
   if (t.tipo === 'circ') {
     // por fato: o signo e o termo em texto (como a Liberação); o desenho da linha do signo (pauta) fica na Visão geral
@@ -877,7 +883,7 @@ function rzMontarFatos(r) {
   const numero = {}; ordenados.forEach((f, i) => { numero[f.id] = i + 1; });   // 1, 2, 3... na ordem de data
   const seletor = (f, k, t) => {
     const lista = (t.tipo === 'circ' ? RZ_AFETAS : RZ_LOTES).filter(c => typeof loteLiberadoNaRoda !== 'function' || loteLiberadoNaRoda(c)); // só lote que está na mandala
-    const rotulo = (c) => c === 'seita' ? `Luminar da seita (${ctx.diurno ? 'Sol' : 'Lua'})` : (RZ_AFETA_TITULO[c] || RZ_AFETA_NOME[c]);
+    const rotulo = (c) => c === 'seita' ? `Luminar da seita (${ctx.diurno ? 'Sol' : 'Lua'})` : (t.tipo === 'zr' && RZ_ZR_VALENS[c]) ? (c === 'venus' ? 'Lote de ' : 'Lote da ') + RZ_ZR_VALENS[c] : (RZ_AFETA_TITULO[c] || RZ_AFETA_NOME[c]);
     const idMenu = `rzMenu_${f.id}_${k}`;
     const linhasMenu = lista.map(c => `<div onclick="rzTecTrocar(${f.id}, ${k}, '${c}')" title="${escapeHtml(rotulo(c))}" style="padding: 4px 0; cursor: pointer; display: flex; justify-content: center;${t.tipo === 'zr' ? ' color: var(--azul-egipcio-escuro);' : ''}">${rzIconeSeletor(c, t.tipo)}</div>`).join('');
     return `<div style="position: relative; flex-shrink: 0;">
@@ -1007,7 +1013,7 @@ function rzZrBlocos(ctx, lote, fatos) {
   });
   return blocos;
 }
-function rzZrTitulo(lote) { return `${rzIconeAfeta(lote, 16)} Liberação (${RZ_LOTE_NOME[lote]}): onde cada fato cai`; }
+function rzZrTitulo(lote) { return `${rzIconeZR(lote, 16)} Liberação (${RZ_ZR_VALENS[lote] || RZ_LOTE_NOME[lote]}): onde cada fato cai`; }
 function rzMontarTabelaZR(ctx, lote, fatos) {
   return `<details ${rzAberto('zr|${lote}')} ontoggle="rzAbriu('zr|${lote}', this.open)" style="margin-bottom:10px;"><summary>${rzZrTitulo(lote)}</summary>
     <div style="padding-top:6px;">${rzZrBlocos(ctx, lote, fatos).join('')}</div></details>`;
