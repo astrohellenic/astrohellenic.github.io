@@ -325,8 +325,9 @@ function fvLinhaDoTempo(leituras, eventos, hojeIdade) {
   const fimFaixas = topoFaixa(nFaixas - 1) + 14;
   const ticksTop = fimFaixas + 8;
   const faixas = leituras.map((l, i) => `
-      <div style="position:absolute; left:0; width:${pc(l.r.troca.idade)}%; top:${topoFaixa(i)}px; height:14px; border:1px solid var(--azul-egipcio-claro); box-sizing:border-box;" title="Fase 1"></div>
-      <div style="position:absolute; left:${pc(l.r.troca.idade)}%; right:0; top:${topoFaixa(i)}px; height:14px; border:1px solid var(--azul-egipcio-claro); border-left:3px solid var(--terracota); box-sizing:border-box;" title="Fase 2"></div>
+      <div class="tempo-trilho" style="position:absolute; left:0; width:${pc(l.r.troca.idade)}%; top:${topoFaixa(i)}px; height:14px; box-sizing:border-box;" title="Fase 1"><div ${enchimentoTempo(Math.max(0, Math.min(1, l.r.idadeHoje / l.r.troca.idade)))}></div></div>
+      <div style="position:absolute; left:${pc(l.r.troca.idade)}%; right:0; top:${topoFaixa(i)}px; height:14px; border:1px solid var(--azul-egipcio-claro); border-left:3px solid var(--terracota); border-right:0; box-sizing:border-box;" title="Fase 2"><div style="height:100%; width:${Math.max(0, Math.min(100, (l.r.idadeHoje - l.r.troca.idade) / (MAX - l.r.troca.idade) * 100)).toFixed(2)}%; background:var(--azul-egipcio-claro);"></div></div>
+      <svg viewBox="0 0 10 14" width="10" height="14" style="position:absolute; right:-10px; top:${topoFaixa(i)}px;"><polyline points="1,1 8,7 1,13" fill="none" stroke="var(--azul-egipcio-claro)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span style="position:absolute; left:-52px; top:${topoFaixa(i) - 3}px; width:48px; display:flex; justify-content:flex-end; gap:2px;">${l.icones || ''}</span>
       <span style="position:absolute; left:${pc(l.r.troca.idade / 2)}%; top:${topoFaixa(i) - 13}px; transform:translateX(-50%); font-size:9.5px; font-weight:700;">fase 1</span>
       <span style="position:absolute; left:${pc((l.r.troca.idade + MAX) / 2)}%; top:${topoFaixa(i) - 13}px; transform:translateX(-50%); font-size:9.5px; font-weight:700;">fase 2</span>
@@ -622,7 +623,6 @@ function renderFasesVidaUI(container) {
         <hr class="divisa">
         <h3 class="titulo-secao">Trocas na barra</h3>
         <div class="texto-apagado" style="font-size:11.5px;">${rMat.hoje.getDate()}/${rMat.hoje.getMonth() + 1} de ${String(rMat.hoje.getFullYear()).slice(-2)}, ${fvAnosMeses(rMat.nascimento, rMat.hoje)}</div>
-        ${fvBarrasProgresso(leituras)}
         ${fvLinhaDoTempo(leituras, lista, rMat.idadeHoje)}
 
         <hr class="divisa">
