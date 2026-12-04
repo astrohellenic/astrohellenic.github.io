@@ -621,7 +621,7 @@ function renderFasesVidaUI(container) {
 
         <hr class="divisa">
         <h3 class="titulo-secao">Trocas na barra</h3>
-        <div class="texto-apagado" style="font-size:11.5px;">Hoje: ${fvFmtData(rMat.hoje)}, idade ${fvAnosMeses(rMat.nascimento, rMat.hoje)}. A vida tem duas fases; não existe terceira. Escala da barra: 0 a 90 anos.</div>
+        <div class="texto-apagado" style="font-size:11.5px;">${rMat.hoje.getDate()}/${rMat.hoje.getMonth() + 1} de ${String(rMat.hoje.getFullYear()).slice(-2)}, ${fvAnosMeses(rMat.nascimento, rMat.hoje)}</div>
         ${fvBarrasProgresso(leituras)}
         ${fvLinhaDoTempo(leituras, lista, rMat.idadeHoje)}
 
