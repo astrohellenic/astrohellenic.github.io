@@ -404,8 +404,10 @@ function desenharRodaSVG(o) {
 
   /* 5. Adiciona os 7 Lotes */
   const lotesNaRoda = lotesMandalaAtual();
-  lotes.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
+  const lotesDesenhados = (ferr && ferr.lotesValens) ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes; // Liberação: os sete herméticos + Eros e Necessidade de Valens
+  lotesDesenhados.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
     outerRingItems.push({
+      selo: lot.selo,
       type: "lot",
       label: lot.label,
       lotType: lot.type,
@@ -1085,6 +1087,13 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
       svg += `<g transform="translate(${pPos.x}, ${pPos.y})">
         ${temaCeu ? iconeCalculadoCeuSVG('outro', 'sizigia', corCalculadoCeu(pPos.x, pPos.y), true, semReticuloCeu) : `${reticuloTinta(14, corCalc)}${papiro ? '' : '<circle cx="0" cy="0" r="11" fill="' + fundoPainelClaro() + '"/>'}
         <g transform="scale(0.22) translate(-50, -50)">${getIconeFragmento('outro', 'sizigia', undefined, papiro ? PRETO_TINTA : undefined)}</g>`}
+        <text x="${item.rotDx}" y="${item.rotDy}" font-size="8" font-weight="bold" fill="${corCalc}" text-anchor="middle" stroke="${tinta.halo}" stroke-width="3" paint-order="stroke fill">${formatDegMin(item.deg)}</text>
+      </g>`;
+    } else if (item.type === "lot" && item.selo) { // lotes de Valens: círculo com o nome escrito dentro (como os selos da Calculadora de Lotes)
+      const corSelo = temaCeu ? corCalculadoCeu(pPos.x, pPos.y) : corCalc;
+      svg += `<g transform="translate(${pPos.x}, ${pPos.y})">
+        <circle cx="0" cy="0" r="11" fill="${(temaCeu || papiro) ? 'none' : fundoPainelClaro()}" stroke="${corSelo}" stroke-width="1.5"/>
+        <text x="0" y="2.6" font-size="${item.selo.length > 3 ? 7 : 8.4}" font-weight="800" font-family="'Architects Daughter'" fill="${corSelo}" text-anchor="middle">${item.selo}</text>
         <text x="${item.rotDx}" y="${item.rotDy}" font-size="8" font-weight="bold" fill="${corCalc}" text-anchor="middle" stroke="${tinta.halo}" stroke-width="3" paint-order="stroke fill">${formatDegMin(item.deg)}</text>
       </g>`;
     } else if (item.type === "lot") {

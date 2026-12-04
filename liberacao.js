@@ -58,7 +58,9 @@ const LOTE_ICON_KEY_LIB = {
   fortune: 'fortune', spirit: 'spirit', venus: 'eros',
   mercury: 'necessity', mars: 'courage', jupiter: 'victory', saturn: 'nemesis'
 };
+const LOTE_SELO_VALENS_LIB = { venus: 'EROS', mercury: 'NEC' }; // na Liberação, Eros e Necessidade são os de Valens (selo com o nome)
 function getLotIconSVG(lotKey) {
+  if (LOTE_SELO_VALENS_LIB[lotKey]) return getLoteAbbrevIconSVG(LOTE_SELO_VALENS_LIB[lotKey], 22);
   if (typeof getIconeFragmento !== 'function') return '';
   const loteKey = LOTE_ICON_KEY_LIB[lotKey] || 'fortune';
   // Fundo creme fixo (não muda com o tema): o botão "Lote Ativo" usa
@@ -203,7 +205,7 @@ function gerarMandalaNatalZR(dados, opcoes = {}) {
   return desenharRodaSVG({
     tintaPapiro: papiro,
     ferramenta: {
-      dados, loteCasa1,
+      dados, loteCasa1, lotesValens: true,
       folgaCanvas: 55, // quatro níveis de etiqueta por fora (até raioDestaque + 42) pedem mais folga que a Profecção (três)
       fundoDisco: papiro ? 'none' : palZ.fundoCreme, // o disco tem a cor do painel por baixo
       abertura: ({ canvasSize, fundoDisco }) => `<svg viewBox="0 0 ${canvasSize} ${canvasSize}" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block; margin: 0 auto;">
@@ -469,7 +471,9 @@ function renderLiberacaoUI() {
   });
 
   const isDay = ((pObj.Sun.abs - ascAbs + 360) % 360) >= 180;
-  const lotes = calculateSevenLots(ascAbs, isDay, pObj);
+  // Fortuna e Espírito + Eros e Necessidade de VALENS (a liberação sai dos dele; os herméticos de Paulo seguem na roda e na mandala principal)
+  const valens = calculateValensLots(ascAbs, isDay, pObj);
+  const lotes = calculateSevenLots(ascAbs, isDay, pObj).map(l => valens.find(v => v.key === l.key) || l);
 
   const fortLot = lotes.find(l => l.key === "fortune");
   const fortSignIdx = Math.floor(fortLot.deg / 30);
@@ -604,8 +608,8 @@ function renderLiberacaoUI() {
   ];
 
   const loteLabelsZR = {
-    fortune: "Lote da Fortuna", spirit: "Lote do Espírito", venus: "Lote de Eros",
-    mercury: "Lote da Necessidade", mars: "Lote da Coragem", jupiter: "Lote da Vitória", saturn: "Lote de Nêmesis"
+    fortune: "Lote da Fortuna", spirit: "Lote do Espírito", venus: "Lote de Eros (Valens)",
+    mercury: "Lote da Necessidade (Valens)", mars: "Lote da Coragem", jupiter: "Lote da Vitória", saturn: "Lote de Nêmesis"
   };
 
   /* CABEÇALHO COM OS MESMOS DADOS DO MAPA (mesma fonte que a mandala usa) */

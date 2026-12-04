@@ -242,6 +242,21 @@ function calculateSevenLots(ascAbs, isDay, planetObj) {
   ];
 }
 
+/* EROS E NECESSIDADE DE VALENS (Antologia, livro 4): só Fortuna e Daimon, sem planeta. Ficam FORA da lista dos sete herméticos (a mandala
+   principal não os desenha); a conta mora só aqui: a Liberação Zodiacal (e a roda dela) e a Calculadora de Lotes puxam daqui.
+   `type` = a chave do lote hermético de mesmo nome (liga/desliga e plano seguem ele); `selo` = o que vai escrito dentro do círculo. */
+function calculateValensLots(ascAbs, isDay, planetObj) {
+  const sun = planetObj.Sun.abs, moon = planetObj.Moon.abs;
+  const fort = ((isDay ? (ascAbs + moon - sun) : (ascAbs + sun - moon)) + 36000) % 360;
+  const spir = ((isDay ? (ascAbs + sun - moon) : (ascAbs + moon - sun)) + 36000) % 360;
+  const eros = ((isDay ? (ascAbs + spir - fort) : (ascAbs + fort - spir)) + 36000) % 360;
+  const nec  = ((isDay ? (ascAbs + fort - spir) : (ascAbs + spir - fort)) + 36000) % 360;
+  return [
+    { key: "venus", label: "EROS", type: "venus", selo: "EROS", deg: eros },
+    { key: "mercury", label: "NEC", type: "mercury", selo: "NEC", deg: nec }
+  ];
+}
+
 // Empilhamento radial: separa itens em conjunção sem nunca alterar o ângulo
 // (a posição real no zodíaco), apenas a distância deles ao centro. Lotes são
 // pontos calculados, fora da eclíptica, com raio próprio bem menor — nunca

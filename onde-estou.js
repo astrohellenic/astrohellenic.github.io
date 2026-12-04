@@ -65,13 +65,13 @@ async function oeBuscarMapa(nasc, fetchFn) {
   };
 }
 
-/* ---------- lotes (mandala.js: calculateSevenLots, só os três pedidos) ---------- */
+/* ---------- lotes (mandala.js: calculateSevenLots e calculateValensLots, só os três pedidos; a chave `venus` é o Eros de Valens) ---------- */
 function oeLotes(m) {
   const dia = ((m.Sun - m.asc + 360) % 360) >= 180;
   const n = (x) => (x + 36000) % 360;
   const fort = n(dia ? (m.asc + m.Moon - m.Sun) : (m.asc + m.Sun - m.Moon));
   const esp = n(dia ? (m.asc + m.Sun - m.Moon) : (m.asc + m.Moon - m.Sun));
-  const eros = n(dia ? (m.asc + m.Venus - esp) : (m.asc + esp - m.Venus));
+  const eros = n(dia ? (m.asc + esp - fort) : (m.asc + fort - esp)); // Eros de VALENS (Fortuna → Daimon), o mesmo da Liberação (mandala.js: calculateValensLots)
   return { dia, fortune: fort, spirit: esp, venus: eros };
 }
 

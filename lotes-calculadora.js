@@ -86,7 +86,7 @@ function getASCIconSVGLotes(size = 22) {
    demais lotes desta calculadora (dezenas deles) não têm — continuam
    com a abreviação genérica, que é o certo pra eles. */
 const LOTE_ICON_KEY_LOTES = {
-  eros: 'eros', necessidade: 'necessity', necessidadeValens: 'necessity', coragem: 'courage', vitoria: 'victory', nemesis: 'nemesis'
+  necessidade: 'necessity', coragem: 'courage', vitoria: 'victory', nemesis: 'nemesis'
 };
 function getLoteHermeticoIconSVG(loteKey, size = 22) {
   if (typeof getIconeFragmento !== 'function') return '';
@@ -196,9 +196,10 @@ function computeAllLotesPrecalculados(data, isDay) {
 
   const fortuna = calcLotePonto(asc, p.moon, p.sun, isDay, true);
   const espirito = calcLotePonto(asc, p.sun, p.moon, isDay, true);
-  const eros = calcLotePonto(asc, espirito, fortuna, isDay, true);
+  const [erosValens, necValens] = calculateValensLots(asc, isDay, { Sun: { abs: p.sun }, Moon: { abs: p.moon } }); // mesma conta da Liberação (mandala.js)
+  const eros = erosValens.deg;
   const necessidade = calcLotePonto(asc, fortuna, p.merc, isDay, true);
-  const necessidadeValens = calcLotePonto(asc, fortuna, espirito, isDay, true);
+  const necessidadeValens = necValens.deg;
   const coragem = calcLotePonto(asc, fortuna, p.mars, isDay, true);
   const vitoria = calcLotePonto(asc, espirito, p.jup, isDay, true);
   const nemesis = calcLotePonto(asc, fortuna, p.sat, isDay, true);
@@ -238,7 +239,7 @@ function computeAllLotesPrecalculados(data, isDay) {
       legenda: `Lote do Espírito — Tradição Helenística, fórmula ${seitaTxt} (${isDay ? 'ASC + Sol − Lua' : 'ASC + Lua − Sol'})`
     },
     {
-      key: 'eros', nome: 'Eros (Valens)', abbrev: 'ERO', deg: eros,
+      key: 'eros', nome: 'Eros (Valens)', abbrev: 'EROS', deg: eros,
       legenda: `Lote de Eros (versão de Valens) — Vettius Valens, fórmula ${seitaTxt} (${isDay ? 'ASC + Espírito − Fortuna' : 'ASC + Fortuna − Espírito'})`
     },
     {
@@ -246,7 +247,7 @@ function computeAllLotesPrecalculados(data, isDay) {
       legenda: `Lote da Necessidade — Tradição Helenística, fórmula ${seitaTxt} (${isDay ? 'ASC + Fortuna − Mercúrio' : 'ASC + Mercúrio − Fortuna'})`
     },
     {
-      key: 'necessidadeValens', nome: 'Necessidade (Valens)', abbrev: 'NEV', deg: necessidadeValens,
+      key: 'necessidadeValens', nome: 'Necessidade (Valens)', abbrev: 'NEC', deg: necessidadeValens,
       legenda: `Lote da Necessidade (versão de Valens) — Vettius Valens, fórmula ${seitaTxt} (${isDay ? 'ASC + Fortuna − Espírito' : 'ASC + Espírito − Fortuna'})`
     },
     {
