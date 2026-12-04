@@ -386,7 +386,7 @@ function fvLinhasFases(r) {
       <span style="${FV_LINHA} flex-wrap:wrap;">${fvPlaneta(reg.id, 22)} <span>com</span> ${fvPlaneta(r.part.id, 22)}</span>:
       ${periodo}
     </div>`;
-  return `<div class="cartao">
+  return `<div class="cartao fv-fases">
     ${linha(1, r.reg1, `de ${fvFmtData(r.nascimento)} até ${fvFmtData(t.data)}`)}
     ${linha(2, r.reg2, `de ${fvFmtData(t.data)} até o fim da vida`)}
   </div>`;
@@ -545,9 +545,9 @@ function fvBlocoLeitura(titulo, condicao, explica, fonte, origemHtml, aviso, r) 
         ${fvLinhaPlaneta('Segundo regente, fase 2', r.reg2)}
         ${fvLinhaPlaneta('Participante, ajuda nas duas fases', r.part)}
       </div>
-      <div style="margin-top:14px;">${fvCartaoTroca(r)}</div>
-      <div style="margin-top:14px;">${fvLinhasFases(r)}</div>
-      <div style="margin-top:14px;">${fvQualidade(r)}</div>
+      ${fvCartaoTroca(r)}
+      ${fvLinhasFases(r)}
+      ${fvQualidade(r)}
     </div>`;
 }
 
@@ -587,9 +587,15 @@ function renderFasesVidaUI(container) {
     'Aplicação da regra de troca de Valens à sizígia é uma extensão: Doroteu I.10 fala em começo e fim da vida e não dá a data da troca.', rSoc)
     : '<div class="texto-apagado" style="font-size:12px;">Sem a sizígia pré-natal neste mapa: só a leitura do luminar da seita.</div>';
   const faixaCoincide = coincidem
-    ? `<div class="cartao" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--terracota);">As duas leituras coincidem: mesmos regentes, mesma data de troca.</div>` : '';
+    ? `<div class="cartao" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--terracota); border-bottom:0;">As duas leituras coincidem: mesmos regentes, mesma data de troca.</div>` : '';
 
   container.innerHTML = `
+    <style>
+      /* cartões seguidos dividem a MESMA linha (nunca duas linhas com espaço no meio) e o último não fecha em cima da divisa */
+      #fases-vida-container .fv-coluna > .cartao + .cartao { border-top: 0; }
+      #fases-vida-container .fv-coluna > .cartao:last-child { border-bottom: 0; }
+      #fases-vida-container .fv-fases > div:first-child { border-top: 0 !important; }
+    </style>
     <div style="width: 100%; display: flex; flex-direction: column;">
       <div id="fases-vida-container" class="painel" style="width: 100%;">
         <div class="cabeca-ferramenta"><h3 class="titulo-ferramenta">Fases da Vida — Regentes da Triplicidade</h3><div class="acoes-ferramenta">
