@@ -128,8 +128,8 @@ function lotesMandalaAtual() {
 /* O lote só pode ser USADO (girar a Casa 1, escolher na Liberação, na Circumambulação, nas calculadoras...) se está na mandala: vale pras 7 chaves
    (fortune, spirit, venus, mercury, mars, jupiter, saturn); qualquer outra coisa (ASC, planetas...) passa. */
 function loteLiberadoNaRoda(chave) {
-  const m = lotesMandalaAtual();
-  return !(chave in m) || m[chave];
+  const m = lotesMandalaAtual(), k = String(chave).replace('_valens', ''); // os de Valens seguem o liga/desliga do lote de mesmo nome
+  return !(k in m) || m[k];
 }
 /* Se a Casa 1 estava girada num lote que saiu da mandala (ou do plano), volta pro Ascendente. */
 function normalizarLoteCasa1() {
@@ -328,7 +328,9 @@ function desenharRodaSVG(o) {
   if (!ferr) normalizarLoteCasa1();
   const loteCasa1Efetivo = ferr ? (ferr.loteCasa1 || null) : (selectedHouse1Lot !== "ASC" ? selectedHouse1Lot : null);
   if (loteCasa1Efetivo) {
-    const targetLot = lotes.find(l => l.key === loteCasa1Efetivo);
+    const targetLot = loteCasa1Efetivo.endsWith('_valens')
+      ? calculateValensLots(ascAbs, isDay, pObj).find(l => l.key + '_valens' === loteCasa1Efetivo)
+      : lotes.find(l => l.key === loteCasa1Efetivo);
     if (targetLot) house1RefAbs = targetLot.deg;
   }
 
@@ -404,7 +406,7 @@ function desenharRodaSVG(o) {
 
   /* 5. Adiciona os 7 Lotes */
   const lotesNaRoda = lotesMandalaAtual();
-  const lotesDesenhados = (ferr && ferr.lotesValens) ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes; // Liberação: os sete herméticos + Eros e Necessidade de Valens
+  const lotesDesenhados = (!ferr || ferr.lotesValens) ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes; // mandala principal e Liberação: os sete herméticos + Eros e Necessidade de Valens
   lotesDesenhados.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
     outerRingItems.push({
       selo: lot.selo,

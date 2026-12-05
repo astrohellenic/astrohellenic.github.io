@@ -242,8 +242,8 @@ function calculateSevenLots(ascAbs, isDay, planetObj) {
   ];
 }
 
-/* EROS E NECESSIDADE DE VALENS (Antologia, livro 4): só Fortuna e Daimon, sem planeta. Ficam FORA da lista dos sete herméticos (a mandala
-   principal não os desenha); a conta mora só aqui: a Liberação Zodiacal (e a roda dela) e a Calculadora de Lotes puxam daqui.
+/* EROS E NECESSIDADE DE VALENS (Antologia, livro 4): só Fortuna e Daimon, sem planeta. Ficam FORA da lista dos sete herméticos;
+   a conta mora só aqui: a mandala principal, a Liberação Zodiacal (e a roda dela) e a Calculadora de Lotes puxam daqui.
    `type` = a chave do lote hermético de mesmo nome (liga/desliga e plano seguem ele); `selo` = o que vai escrito dentro do círculo. */
 function calculateValensLots(ascAbs, isDay, planetObj) {
   const sun = planetObj.Sun.abs, moon = planetObj.Moon.abs;
@@ -758,7 +758,10 @@ const LOTE_ICON_KEY_SELETOR = {
    informação duas vezes. */
 const OPCOES_ROTACAO_CASA1 = [
   { key: 'ASC', label: 'Ascendente' },
-  { key: 'fortune', label: 'Fortuna' }
+  { key: 'fortune', label: 'Fortuna' },
+  { key: 'spirit', label: 'Espírito' },
+  { key: 'venus_valens', label: 'Eros (Valens)' },
+  { key: 'mercury_valens', label: 'Necessidade (Valens)' }
 ];
 
 /* Ícone novo pra cada opção do seletor — vem da mesma função central
@@ -771,6 +774,7 @@ function getIconeOpcaoRotacaoCasa1(key, tamanho) {
   if (key === 'ASC') {
     return (typeof getAnguloCirculoSVG === 'function') ? getAnguloCirculoSVG('ASC', tamanho) : 'ASC';
   }
+  if (key.endsWith('_valens')) return getLoteAbbrevIconSVG(key === 'venus_valens' ? 'EROS' : 'NEC', tamanho);
   if (typeof getIconeSVG !== 'function') return '';
   return getIconeSVG('lote', LOTE_ICON_KEY_SELETOR[key] || 'fortune', tamanho);
 }
@@ -797,7 +801,7 @@ function injetarBotaoRotacaoNaBarraSuperior() {
   const tamanhoIcone = 28;
 
   normalizarLoteCasa1(); // só se pode girar a Casa 1 num lote que está na mandala
-  if (!OPCOES_ROTACAO_CASA1.some(o => o.key === selectedHouse1Lot)) selectedHouse1Lot = 'ASC'; // a rotação só existe pro Ascendente e pra Fortuna
+  if (!OPCOES_ROTACAO_CASA1.some(o => o.key === selectedHouse1Lot)) selectedHouse1Lot = 'ASC'; // Ascendente, Fortuna, Espírito, Eros e Necessidade de Valens
   const iconContent = getIconeOpcaoRotacaoCasa1(selectedHouse1Lot, tamanhoIcone);
 
   const itensMenuHTML = OPCOES_ROTACAO_CASA1.filter(opcao => loteLiberadoNaRoda(opcao.key)).map(opcao => `
@@ -1291,7 +1295,8 @@ function aplicarPapiroNoCabecalhoSVG(svg) {
    Matriz) nunca passa nada aqui e a linha nunca aparece. */
 const ROTULOS_LOTE_CASA1 = {
   fortune: 'Lote da Fortuna', spirit: 'Lote do Espírito', venus: 'Lote de Eros',
-  mercury: 'Lote da Necessidade', mars: 'Lote da Coragem', jupiter: 'Lote da Vitória', saturn: 'Lote de Nêmesis'
+  mercury: 'Lote da Necessidade', mars: 'Lote da Coragem', jupiter: 'Lote da Vitória', saturn: 'Lote de Nêmesis',
+  venus_valens: 'Lote de Eros (Valens)', mercury_valens: 'Lote da Necessidade (Valens)'
 };
 /* opcoes (todas opcionais): { largura (padrão 960; abaixo de 900 usa o
    layout ESTREITO, que quebra as linhas longas em vez de cortar), titulo

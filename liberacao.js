@@ -721,6 +721,8 @@ function renderLiberacaoUI() {
     }
   }
 
+  const chaveCasa1ZR = LOTE_SELO_VALENS_LIB[selectedZRPhase] ? selectedZRPhase + '_valens' : selectedZRPhase; // Eros e Necessidade: o grau de Valens
+
   let html = `
     <div style="width: 100%;">
     <div class="lib-outer painel" id="liberacao-container" style="width: 100%; min-height: 100%;">
@@ -751,7 +753,7 @@ function renderLiberacaoUI() {
         </div>
 
         <!-- CABEÇALHO PADRÃO (o mesmo de todas as ferramentas), com "Lote tal na Casa 1": a Liberação sempre gira em torno de um lote. -->
-        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: selectedZRPhase, tintaSobreFolha: true })}
+        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: chaveCasa1ZR, tintaSobreFolha: true })}
       </div>
 
       <div id="liberacaoMandalaCapture" class="cartao" style="width: 100%; margin: 0 0 20px; padding: 12px 10px; box-sizing: border-box;">
@@ -759,7 +761,7 @@ function renderLiberacaoUI() {
         <div id="liberacaoMandalaImgHost">
           <div style="max-width: max(480px, min(100%, calc(100vh - 260px))); margin: 0 auto;">
             ${gerarMandalaNatalZR(currentCalculatedData, {
-              loteCasa1: selectedZRPhase,
+              loteCasa1: chaveCasa1ZR,
               l1SignIdx: l1HighlightSignIdx,
               l2SignIdx: l2HighlightSignIdx,
               l3SignIdx: l3HighlightSignIdx,
