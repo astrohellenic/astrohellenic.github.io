@@ -751,7 +751,7 @@ function renderLiberacaoUI() {
         </div>
 
         <!-- CABEÇALHO PADRÃO (o mesmo de todas as ferramentas), com "Lote tal na Casa 1": a Liberação sempre gira em torno de um lote. -->
-        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: 'fortune', tintaSobreFolha: true })}
+        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: selectedZRPhase, tintaSobreFolha: true })}
       </div>
 
       <div id="liberacaoMandalaCapture" class="cartao" style="width: 100%; margin: 0 0 20px; padding: 12px 10px; box-sizing: border-box;">
@@ -759,7 +759,7 @@ function renderLiberacaoUI() {
         <div id="liberacaoMandalaImgHost">
           <div style="max-width: max(480px, min(100%, calc(100vh - 260px))); margin: 0 auto;">
             ${gerarMandalaNatalZR(currentCalculatedData, {
-              loteCasa1: 'fortune',
+              loteCasa1: selectedZRPhase,
               l1SignIdx: l1HighlightSignIdx,
               l2SignIdx: l2HighlightSignIdx,
               l3SignIdx: l3HighlightSignIdx,
