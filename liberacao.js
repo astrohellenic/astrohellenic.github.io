@@ -117,8 +117,8 @@ function gerarMandalaNatalZR(dados, opcoes = {}) {
   const l2SaltoSignIdx = (opcoes.l2SaltoSignIdx !== undefined) ? opcoes.l2SaltoSignIdx : null;
   const l3SaltoSignIdx = (opcoes.l3SaltoSignIdx !== undefined) ? opcoes.l3SaltoSignIdx : null;
   const l4SaltoSignIdx = (opcoes.l4SaltoSignIdx !== undefined) ? opcoes.l4SaltoSignIdx : null;
-  /* Chave do lote (fortune/spirit/venus/...) a colocar na Casa 1 do desenho, no lugar do Ascendente — mesma lógica de
-     alternarRotacaoCasa1/selectedHouse1Lot em mandala.js, só que aqui não tem opção "ASC": a Liberação sempre gira em torno de um lote. */
+  /* Chave do lote a colocar na Casa 1 do desenho, no lugar do Ascendente. A Liberação passa sempre 'fortune': só a Fortuna tem casas
+     contadas a partir dela nos textos (Valens); o lote que está sendo liberado não muda a Casa 1. */
   const loteCasa1 = (opcoes.loteCasa1 !== undefined) ? opcoes.loteCasa1 : null;
 
   /* Cores PRÓPRIAS da Liberação (pico, salto, rótulo das coroas), todas da paleta de época: sem preenchimento, só contorno e letra.
@@ -721,8 +721,6 @@ function renderLiberacaoUI() {
     }
   }
 
-  const chaveCasa1ZR = LOTE_SELO_VALENS_LIB[selectedZRPhase] ? selectedZRPhase + '_valens' : selectedZRPhase; // Eros e Necessidade: o grau de Valens
-
   let html = `
     <div style="width: 100%;">
     <div class="lib-outer painel" id="liberacao-container" style="width: 100%; min-height: 100%;">
@@ -753,7 +751,7 @@ function renderLiberacaoUI() {
         </div>
 
         <!-- CABEÇALHO PADRÃO (o mesmo de todas as ferramentas), com "Lote tal na Casa 1": a Liberação sempre gira em torno de um lote. -->
-        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: chaveCasa1ZR, tintaSobreFolha: true })}
+        ${montarCabecalhoMandalaImagemHTML(currentCalculatedData, 'liberacaoCabecalhoPadrao', { loteCasa1: 'fortune', tintaSobreFolha: true })}
       </div>
 
       <div id="liberacaoMandalaCapture" class="cartao" style="width: 100%; margin: 0 0 20px; padding: 12px 10px; box-sizing: border-box;">
@@ -761,7 +759,7 @@ function renderLiberacaoUI() {
         <div id="liberacaoMandalaImgHost">
           <div style="max-width: max(480px, min(100%, calc(100vh - 260px))); margin: 0 auto;">
             ${gerarMandalaNatalZR(currentCalculatedData, {
-              loteCasa1: chaveCasa1ZR,
+              loteCasa1: 'fortune', // a Casa 1 é sempre a da Fortuna, qualquer que seja o lote da liberação
               l1SignIdx: l1HighlightSignIdx,
               l2SignIdx: l2HighlightSignIdx,
               l3SignIdx: l3HighlightSignIdx,
