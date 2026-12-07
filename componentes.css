@@ -376,6 +376,16 @@ body.tema-ceu .barra-seta { background: transparent !important; }
     content: ''; position: absolute; left: 4px; top: 0; width: 4px; height: 9px;
     border: solid var(--terracota); border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+/* Menu de lotes da mandala (solto no body quando aberto): mesma caixinha de marcar do resto do software. */
+#menuLotesMandala input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; background: transparent; width: 16px; height: 16px; margin: 0; cursor: pointer; flex: 0 0 auto;
+    border: 1.5px solid var(--azul-egipcio-escuro); border-radius: 0; position: relative;
+}
+#menuLotesMandala input[type="checkbox"]:checked::after {
+    content: ''; position: absolute; left: 4px; top: 0; width: 4px; height: 9px;
+    border: solid var(--terracota); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+#menuLotesMandala input[type="checkbox"]:disabled { cursor: default; }
 /* BOLINHA DE MARCAR (caixinha que se comporta como a bolinha: pequena, redonda, ponto terracota quando marcada) — marcar linhas da Circumambulação. */
 .painel input[type="checkbox"].bolinha-marcar { width: 11px; height: 11px; border-width: 1.5px; border-radius: 50%; }
 .painel input[type="checkbox"].bolinha-marcar:checked::after {

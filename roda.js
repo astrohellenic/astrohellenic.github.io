@@ -125,6 +125,32 @@ function lotesMandalaAtual() {
   LOTES_MANDALA_OPCOES.forEach(o => { r[o.chave] = m[o.chave] !== false && (typeof lotesLiberadoNoPlano !== 'function' || lotesLiberadoNoPlano(o.chave)); }); // plano Básico: só Fortuna e Espírito
   return r;
 }
+/* LOTES EXTRAS NA MANDALA: os lotes da Calculadora de Lotes que a roda não desenha sozinha (Casamento, Filhos, Pai, Mãe, Religião, Dívida, Base,
+   Roubo, Engano, Exaltação, Inimigos e os salvos da Calculadora Livre). O astrólogo liga e desliga pelo botão de lotes da barra da mandala.
+   Escolha do APARELHO (localStorage astro_lotes_mandala_extras = lista de chaves ligadas); padrão: nenhum. Só desenham o ponto (círculo com a sigla,
+   como os de Valens): o cálculo mora SÓ em lotes-calculadora.js (computeAllLotesPrecalculados), aqui não há cópia. Só na mandala principal. */
+function lotesExtrasMandalaAtual() {
+  let l = [];
+  try { l = JSON.parse(localStorage.getItem('astro_lotes_mandala_extras') || '[]') || []; } catch (e) {}
+  return new Set(Array.isArray(l) ? l : []);
+}
+function guardarLotesExtrasMandalaAparelho(conjunto) {
+  try { localStorage.setItem('astro_lotes_mandala_extras', JSON.stringify(Array.from(conjunto))); } catch (e) {}
+}
+/* Todos os lotes extras que existem agora pro mapa em tela: [{ key, nome, abbrev, deg, custom }]. */
+function lotesExtrasDisponiveis(data, isDay) {
+  if (typeof computeAllLotesPrecalculados !== 'function' || !data) return [];
+  const jaNaRoda = new Set(Object.keys(LOTE_CALC_PARA_MANDALA).concat(['necessidadeValens'])); // os que a roda já desenha, com seus próprios liga/desliga
+  const fixos = computeAllLotesPrecalculados(data, isDay).filter(l => !jaNaRoda.has(l.key)).map(l => ({ key: l.key, nome: l.nome, abbrev: l.abbrev, deg: l.deg }));
+  const salvos = (typeof lotesCustomSalvos !== 'undefined' ? lotesCustomSalvos : []).map(c => ({ key: c.id, nome: c.nome, abbrev: String(c.nome || '').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || 'LOT', deg: c.deg, custom: true }));
+  return fixos.concat(salvos);
+}
+function lotesExtrasParaDesenhar(data, isDay) {
+  if (typeof lotesLiberadoNoPlano === 'function' && !lotesLiberadoNoPlano('extra')) return []; // plano Básico: só Fortuna e Espírito
+  const ligados = lotesExtrasMandalaAtual();
+  if (!ligados.size) return [];
+  return lotesExtrasDisponiveis(data, isDay).filter(l => ligados.has(l.key)).map(l => ({ key: 'extra:' + l.key, label: l.abbrev, type: 'extra', selo: l.abbrev, deg: l.deg }));
+}
 /* O lote só pode ser USADO (girar a Casa 1, escolher na Liberação, na Circumambulação, nas calculadoras...) se está na mandala: vale pras 7 chaves
    (fortune, spirit, venus, mercury, mars, jupiter, saturn); qualquer outra coisa (ASC, planetas...) passa. */
 function loteLiberadoNaRoda(chave) {
@@ -405,6 +431,7 @@ function desenharRodaSVG(o) {
   /* 5. Adiciona os 7 Lotes */
   const lotesNaRoda = lotesMandalaAtual();
   const lotesDesenhados = (!ferr || ferr.lotesValens) ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes; // mandala principal e Liberação: os sete herméticos + Eros e Necessidade de Valens
+  if (!ferr) lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay)); // só a mandala principal: os extras que o astrólogo ligou no botão de lotes
   lotesDesenhados.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
     outerRingItems.push({
       selo: lot.selo,

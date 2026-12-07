@@ -858,7 +858,107 @@ function injetarBotaoRelatorioNaBarraSuperior() {
   btnGaleria.innerHTML = '<svg class="icone" width="22" height="22" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="44" rx="4"/><circle cx="21" cy="25" r="5"/><path d="M6,46 L22,32 L34,43 L44,34 L58,47"/></svg>';
   btnGaleria.onclick = salvarImagemMandala;
   btn.after(btnGaleria);
+
+  /* Botão de LOTES DA MANDALA, logo depois da galeria; a rotação da Casa 1 vem depois dele (ordem: relatório, galeria, lotes, rotação, zoom, stepper). */
+  const lotesBox = document.createElement('div');
+  lotesBox.id = 'lotesMandalaBtnContainer';
+  lotesBox.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; position: relative;';
+  lotesBox.innerHTML = `<button type="button" class="icon-btn" onclick="alternarMenuLotesMandala()" title="Escolher os lotes que aparecem na mandala" style="width: 32px; height: 36px; display: flex; align-items: center; justify-content: center;"><svg class="icone" width="22" height="22" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><circle cx="32" cy="9" r="5"/><circle cx="52" cy="40" r="5"/><circle cx="14" cy="42" r="5"/></svg></button>
+    <div id="menuLotesMandala" class="menu-flutuante" style="display: none; position: absolute; left: 0; z-index: 9999; width: 270px; box-sizing: border-box;"></div>`;
+  btnGaleria.after(lotesBox);
+  lotesBox.after(rotationContainer);
 }
+
+/* MENU DE LOTES DA MANDALA — lista de TODOS os lotes da Calculadora de Lotes, com caixinha. Marcar liga o lote na roda na hora; desmarcar tira.
+   Os sete herméticos (e Eros/Necessidade de Valens, que andam junto com Eros e Necessidade) usam os mesmos liga/desliga de Configurações → Aparência
+   (lotesMandalaAtual); os demais ficam em astro_lotes_mandala_extras (lotesExtrasMandalaAtual). Tudo escolha do APARELHO (roda.js). A Fortuna é fixa.
+   O cálculo dos extras é o da Calculadora de Lotes (roda.js: lotesExtrasDisponiveis) — não há cópia. A Casa 1 continua girando só por Ascendente e Fortuna. */
+const LOTES_EXTRAS_GRUPOS = [
+  { nome: 'Casamento', chaves: ['casamentoDorHomem', 'casamentoDorMulher', 'casamentoValens'] },
+  { nome: 'Filhos', chaves: ['filhosValens', 'filhosPaulo', 'filhosHomens', 'filhasMulheres'] },
+  { nome: 'Pai e mãe', chaves: ['pai', 'mae'] }
+];
+function lotesMenuGrupos() {
+  const dados = (typeof currentCalculatedData !== 'undefined') ? currentCalculatedData : null;
+  const isDay = dados && dados.Sol && dados.Ascendente ? ((dados.Sol.grau_absoluto - dados.Ascendente.grau_absoluto + 360) % 360) >= 180 : true;
+  const extras = lotesExtrasDisponiveis(dados, isDay);
+  const porChave = {}; extras.forEach(l => { porChave[l.key] = l; });
+  const usadas = new Set();
+  const grupos = [{ nome: 'Herméticos', itens: ['spirit', 'venus', 'mercury', 'mars', 'jupiter', 'saturn'].map(k => ({ tipo: 'hermetico', key: k, nome: ROTULOS_LOTE_CASA1[k] })) }];
+  LOTES_EXTRAS_GRUPOS.forEach(g => {
+    const itens = g.chaves.filter(k => porChave[k]).map(k => { usadas.add(k); return { tipo: 'extra', key: k, nome: porChave[k].nome }; });
+    if (itens.length) grupos.push({ nome: g.nome, itens });
+  });
+  const outros = extras.filter(l => !usadas.has(l.key) && !l.custom).map(l => ({ tipo: 'extra', key: l.key, nome: l.nome }));
+  if (outros.length) grupos.push({ nome: 'Outros', itens: outros });
+  const salvos = extras.filter(l => l.custom).map(l => ({ tipo: 'extra', key: l.key, nome: l.nome }));
+  if (salvos.length) grupos.push({ nome: 'Calculadora livre', itens: salvos });
+  return grupos;
+}
+function loteMenuLigado(item) {
+  return item.tipo === 'hermetico' ? !!lotesMandalaAtual()[item.key] : lotesExtrasMandalaAtual().has(item.key);
+}
+function loteMenuLiberado(item) { return item.tipo === 'hermetico' ? lotesLiberadoNoPlano(item.key) : lotesLiberadoNoPlano('extra'); }
+function desenharMenuLotesMandala() {
+  const menu = document.getElementById('menuLotesMandala');
+  if (!menu) return;
+  const rol = menu.scrollTop;
+  const linkTxt = 'background: transparent; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; color: var(--terracota); text-decoration: underline;';
+  const linha = (item) => {
+    const lib = loteMenuLiberado(item);
+    return `<label style="display: flex; align-items: center; gap: 8px; padding: 5px 4px; cursor: ${lib ? 'pointer' : 'default'}; opacity: ${lib ? 1 : .5};" ${lib ? '' : 'title="Plano Essencial ou Pro"'}>
+      <input type="checkbox" ${loteMenuLigado(item) ? 'checked' : ''} ${lib ? '' : 'disabled'} onchange="alternarLoteMenuMandala('${item.tipo}','${item.key}')">
+      <span class="texto-apagado" style="font-size: 12px; opacity: 1;">${item.nome}</span></label>`;
+  };
+  const grupos = lotesMenuGrupos();
+  menu.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 8px;"><span class="rotulo">Lotes na mandala</span><button type="button" style="${linkTxt}" onclick="limparLotesMandala()">Limpar tudo</button></div>
+    <label style="display: flex; align-items: center; gap: 8px; padding: 5px 4px; opacity: .6;"><input type="checkbox" checked disabled><span class="texto-apagado" style="font-size: 12px; opacity: 1;">${ROTULOS_LOTE_CASA1.fortune} (fixo)</span></label>
+    ${grupos.map((g, i) => `<div style="border-top: var(--contorno-fino) solid var(--azul-egipcio-claro); margin-top: 6px; padding-top: 6px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 2px;"><span class="rotulo">${g.nome}</span><button type="button" style="${linkTxt}" onclick="alternarGrupoLotesMandala(${i})">${g.itens.filter(loteMenuLiberado).every(loteMenuLigado) ? 'desligar grupo' : 'ligar grupo'}</button></div>
+      ${g.itens.map(linha).join('')}</div>`).join('')}`;
+  menu.scrollTop = rol;
+}
+function alternarMenuLotesMandala() {
+  const menu = document.getElementById('menuLotesMandala');
+  if (!menu) return;
+  const abrir = menu.style.display === 'none';
+  document.querySelectorAll('#menuLotesMandala').forEach(m => { m.style.display = 'none'; });
+  if (abrir) { desenharMenuLotesMandala(); menu.style.display = 'block'; }
+}
+function fecharMenuLotesMandala() { document.querySelectorAll('#menuLotesMandala').forEach(m => { m.style.display = 'none'; }); }
+function aplicarLotesMandala() {
+  if (typeof normalizarLoteCasa1 === 'function') normalizarLoteCasa1();
+  renderMandala();
+  desenharMenuLotesMandala(); // o menu fica aberto: só atualiza as caixinhas
+}
+function ligarLoteMenuMandala(item, ligado) {
+  if (item.tipo === 'hermetico') guardarLoteMandalaAparelho(item.key, ligado);
+  else { const c = lotesExtrasMandalaAtual(); if (ligado) c.add(item.key); else c.delete(item.key); guardarLotesExtrasMandalaAparelho(c); }
+}
+function alternarLoteMenuMandala(tipo, key) {
+  const item = { tipo, key };
+  if (!loteMenuLiberado(item)) return;
+  ligarLoteMenuMandala(item, !loteMenuLigado(item));
+  aplicarLotesMandala();
+}
+function alternarGrupoLotesMandala(i) {
+  const g = lotesMenuGrupos()[i];
+  if (!g) return;
+  const itens = g.itens.filter(loteMenuLiberado);
+  const ligar = !itens.every(loteMenuLigado);
+  itens.forEach(it => ligarLoteMenuMandala(it, ligar));
+  aplicarLotesMandala();
+}
+function limparLotesMandala() {
+  ['spirit', 'venus', 'mercury', 'mars', 'jupiter', 'saturn'].forEach(k => guardarLoteMandalaAparelho(k, false));
+  guardarLotesExtrasMandalaAparelho(new Set());
+  aplicarLotesMandala();
+}
+window.alternarMenuLotesMandala = alternarMenuLotesMandala;
+window.alternarLoteMenuMandala = alternarLoteMenuMandala;
+window.alternarGrupoLotesMandala = alternarGrupoLotesMandala;
+window.limparLotesMandala = limparLotesMandala;
 
 /* Botão da barra da Mandala (só aparece no Tema Céu, ver #btn-mandala-papiro em index.html): alterna a mandala
    da tela entre o céu e a folha de papiro com a roda em tinta (mais contraste, pra mostrar o texto). Fica no
@@ -998,7 +1098,7 @@ function injetarControleZoomMandala() {
   // Entre o botão de Relatório e o stepper de tempo — nunca no início da
   // barra (antes do ícone de rotação de Casa 1) nem no fim (depois do
   // stepper), pra não embaralhar a ordem dos controles já existentes.
-  const relatorioBtn = document.getElementById('mandalaSalvarImagemBtnContainer') || document.getElementById('mandalaRelatorioBtnContainer');
+  const relatorioBtn = document.getElementById('lotRotationBtnContainer') || document.getElementById('mandalaSalvarImagemBtnContainer') || document.getElementById('mandalaRelatorioBtnContainer');
   if (relatorioBtn) {
     relatorioBtn.after(zoomContainer);
   } else {
@@ -1061,7 +1161,8 @@ function soltarMenusDaBarraMandala(botao) {
     }
     const larg = menu.offsetWidth || 280;
     const folga = 10;
-    const esq = Math.max(folga, Math.min(rb ? rb.left : folga, window.innerWidth - larg - folga));
+    const esqAtual = (!rb && menu.style.left) ? parseFloat(menu.style.left) : folga; // tocar dentro de um menu que fica aberto (ex.: lotes) não o joga pra esquerda
+    const esq = Math.max(folga, Math.min(rb ? rb.left : esqAtual, window.innerWidth - larg - folga));
     menu.style.position = 'fixed'; menu.style.top = 'auto'; menu.style.right = 'auto';
     menu.style.left = esq + 'px'; menu.style.bottom = base + 'px';
     menu.style.maxWidth = 'calc(100vw - 20px)'; menu.style.zIndex = '10000';
@@ -1075,6 +1176,7 @@ document.addEventListener('click', (e) => {
     const m = document.getElementById('lotMenuList');
     if (m && m.style.display === 'block') fecharMenuCasa1();
   }
+  if (e.target.closest && !e.target.closest('#menuLotesMandala') && !e.target.closest('#lotesMandalaBtnContainer')) fecharMenuLotesMandala();
   const botao = e.target.closest && e.target.closest('#barra-inferior-mandala button');
   if (botao) setTimeout(() => soltarMenusDaBarraMandala(botao), 0);
   // tocar dentro de um menu já solto (abrir a lista de anos) refaz a altura máxima dele
