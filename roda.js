@@ -128,7 +128,7 @@ function lotesMandalaAtual() {
 /* LOTES EXTRAS NA MANDALA: os lotes da Calculadora de Lotes que a roda não desenha sozinha (Casamento, Filhos, Pai, Mãe, Religião, Dívida, Base,
    Roubo, Engano, Exaltação, Inimigos e os salvos da Calculadora Livre). O astrólogo liga e desliga pelo botão de lotes da barra da mandala.
    Escolha do APARELHO (localStorage astro_lotes_mandala_extras = lista de chaves ligadas); padrão: nenhum. Só desenham o ponto (círculo com a sigla,
-   como os de Valens): o cálculo mora SÓ em lotes-calculadora.js (computeAllLotesPrecalculados), aqui não há cópia. Só na mandala principal. */
+   como os de Valens): o cálculo mora SÓ em lotes-calculadora.js (computeAllLotesPrecalculados), aqui não há cópia. Valem em TODAS as mandalas. */
 function lotesExtrasMandalaAtual() {
   let l = [];
   try { l = JSON.parse(localStorage.getItem('astro_lotes_mandala_extras') || '[]') || []; } catch (e) {}
@@ -431,7 +431,7 @@ function desenharRodaSVG(o) {
   /* 5. Adiciona os 7 Lotes */
   const lotesNaRoda = lotesMandalaAtual();
   const lotesDesenhados = (!ferr || ferr.lotesValens) ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes; // mandala principal e Liberação: os sete herméticos + Eros e Necessidade de Valens
-  if (!ferr) lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay)); // só a mandala principal: os extras que o astrólogo ligou no botão de lotes
+  lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay)); // os extras que o astrólogo ligou no botão de lotes: em TODAS as mandalas
   lotesDesenhados.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
     outerRingItems.push({
       selo: lot.selo,
