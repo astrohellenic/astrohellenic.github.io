@@ -216,6 +216,15 @@ function computeAllLotesPrecalculados(data, isDay) {
 
   const divida = norm360Lotes(asc + p.sat - p.merc);
 
+  // Roubo e Engano (Valens): a seita inverte a ordem; o Roubo conta a partir de Saturno, o Engano do Ascendente
+  const roubo = isDay ? norm360Lotes(p.sat + p.mars - p.merc) : norm360Lotes(p.sat + p.merc - p.mars);
+  const engano = isDay ? norm360Lotes(asc + p.mars - p.sun) : norm360Lotes(asc + p.sun - p.mars);
+
+  // Base (Valens): distância da Fortuna ao Espírito (de dia) ou do Espírito à Fortuna (de noite), contada do Ascendente;
+  // se passar de 7 signos (210°), vale o arco mais curto, que cai no lugar da Necessidade
+  const arcoBase = isDay ? norm360Lotes(espirito - fortuna) : norm360Lotes(fortuna - espirito);
+  const base = norm360Lotes(asc + (arcoBase > 210 ? 360 - arcoBase : arcoBase));
+
   const filhosValens = calcLotePonto(asc, p.jup, p.sat, isDay, true);
   const filhosPaulo = norm360Lotes(asc + p.sat - p.jup);
   const filhosHomens = calcLotePonto(asc, p.merc, p.jup, isDay, true);
@@ -286,6 +295,18 @@ function computeAllLotesPrecalculados(data, isDay) {
     {
       key: 'divida', nome: 'Lote da Dívida', abbrev: 'DIV', deg: divida,
       legenda: `Lote da Dívida — Tradição Helenística, fórmula fixa (ASC + Saturno − Mercúrio), sem inversão por seita`
+    },
+    {
+      key: 'base', nome: 'Lote da Base', abbrev: 'BAS', deg: base,
+      legenda: `Lote da Base — Vettius Valens, fórmula ${seitaTxt} (${isDay ? 'ASC + Espírito − Fortuna' : 'ASC + Fortuna − Espírito'}); se a distância passar de 7 signos, vale o arco mais curto`
+    },
+    {
+      key: 'roubo', nome: 'Lote do Roubo', abbrev: 'ROU', deg: roubo,
+      legenda: `Lote do Roubo — Vettius Valens, fórmula ${seitaTxt} (${isDay ? 'Saturno + Marte − Mercúrio' : 'Saturno + Mercúrio − Marte'})`
+    },
+    {
+      key: 'engano', nome: 'Lote do Engano', abbrev: 'ENG', deg: engano,
+      legenda: `Lote do Engano — Vettius Valens, fórmula ${seitaTxt} (${isDay ? 'ASC + Marte − Sol' : 'ASC + Sol − Marte'})`
     },
     {
       key: 'filhosValens', nome: 'Filhos (Valens)', abbrev: 'FIV', deg: filhosValens,
