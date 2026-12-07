@@ -209,9 +209,10 @@ function computeAllLotesPrecalculados(data, isDay) {
   const casamentoDorMulher = norm360Lotes(asc + p.sat - p.ven);
   const casamentoValens = norm360Lotes(asc + p.jup - p.ven);
 
+  // 19º grau de Áries = 18°00′ (começo do 19º grau); 3º grau de Touro = 2°00′ = 32°
   const exaltacao = isDay
-    ? norm360Lotes(asc + 19 - p.sun)
-    : norm360Lotes(asc + 33 - p.moon);
+    ? norm360Lotes(asc + 18 - p.sun)
+    : norm360Lotes(asc + 32 - p.moon);
 
   const divida = norm360Lotes(asc + p.sat - p.merc);
 
@@ -280,7 +281,7 @@ function computeAllLotesPrecalculados(data, isDay) {
     },
     {
       key: 'exaltacao', nome: 'Lote da Exaltação', abbrev: 'EXA', deg: exaltacao,
-      legenda: `Lote da Exaltação — Tradição Helenística, fórmula ${seitaTxt} (${isDay ? 'ASC + 19°Áries − Sol' : 'ASC + 3°Touro − Lua'})`
+      legenda: `Lote da Exaltação — Tradição Helenística, fórmula ${seitaTxt} (${isDay ? 'ASC + 19º grau de Áries − Sol' : 'ASC + 3º grau de Touro − Lua'})`
     },
     {
       key: 'divida', nome: 'Lote da Dívida', abbrev: 'DIV', deg: divida,
