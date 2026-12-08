@@ -1,0 +1,220 @@
+/* ==========================================
+   KURIOS (Senhor da Natividade) — FERRAMENTA DE TESTE, só admin
+   Mostra o CÁLCULO, sem texto explicativo: os candidatos, os pontos de cada um e o escolhido.
+   Método (Porfírio, cap. 30; definição de Antíoco e Hefestião: o que tem mais domínio): monta a lista de candidatos e cada dignidade vale 1 ponto
+   (domicílio, exaltação, triplicidade, termo); vence quem soma mais; empate = o oriental (matutino).
+   Face/decanato NÃO é dignidade e não conta. Casas e aspectos por signo inteiro, sem orbe.
+   Candidatos: senhor do Ascendente, planeta no signo do Ascendente, senhor da Lua, senhor do Meio do Céu, senhor da Fortuna,
+   planeta que faz fase (nascer, ocaso ou estação) até 7 dias do nascimento, senhor do termo da lunação pré-natal.
+   Método simples (Brennan, a partir de Porfírio): senhor do Meio do Céu se estiver em ângulo; senão o planeta no Meio do Céu (casa 10); senão o da casa 11.
+
+   Divisão: 1) cálculo sem tela (roda em Node: module.exports no fim)   2) tela (iniciarModuloKurios)
+   ========================================== */
+
+const KU_IDS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+const KU_NOMES = { Sun: 'Sol', Moon: 'Lua', Mercury: 'Mercúrio', Venus: 'Vênus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno' };
+const KU_SIGNOS = ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'];
+const KU_DOMICILIO = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
+/* exaltação: índice do signo */
+const KU_EXALTACAO = { Sun: 0, Moon: 1, Mercury: 5, Venus: 11, Mars: 9, Jupiter: 3, Saturn: 6 };
+/* triplicidade (Doroteu): os três senhores de cada elemento (diurno, noturno, participante); elemento = índice do signo % 4 (fogo, terra, ar, água) */
+const KU_TRIPLICIDADE = [['Sun', 'Jupiter', 'Saturn'], ['Venus', 'Moon', 'Mars'], ['Saturn', 'Mercury', 'Jupiter'], ['Venus', 'Mars', 'Moon']];
+const KU_SIMBOLO_TERMO = { '♃': 'Jupiter', '♀': 'Venus', '☿': 'Mercury', '♂': 'Mars', '♄': 'Saturn' };
+const KU_PAPEIS = { asc: 'Ascendente', signoAsc: 'no signo do Ascendente', lua: 'Lua', mc: 'Meio do Céu', fortuna: 'Fortuna', fase: 'fase', sizigia: 'lunação' };
+const KU_DIGNIDADES = { dom: 'domicílio', exa: 'exaltação', tri: 'triplicidade', termo: 'termo' };
+
+const kuNorm = (x) => ((x % 360) + 360) % 360;
+const kuSigno = (lon) => Math.floor(kuNorm(lon) / 30);
+
+/* senhor do termo (tabela egípcia de mandala.js: EGYPTIAN_TERMS) */
+function kuTermoSenhor(lon, termos) {
+  const l = kuNorm(lon), linha = termos[Math.floor(l / 30)], g = l % 30;
+  for (const t of linha) if (g < t.deg) return KU_SIMBOLO_TERMO[t.p];
+  return KU_SIMBOLO_TERMO[linha[linha.length - 1].p];
+}
+
+/* dignidades do planeta no lugar em que está */
+function kuDignidades(id, lon, termos) {
+  const s = kuSigno(lon), d = [];
+  if (KU_DOMICILIO[s] === id) d.push('dom');
+  if (KU_EXALTACAO[id] === s) d.push('exa');
+  if (KU_TRIPLICIDADE[s % 4].indexOf(id) >= 0) d.push('tri');
+  if (kuTermoSenhor(lon, termos) === id) d.push('termo');
+  return d;
+}
+
+/* matutino = atrás do Sol no zodíaco (oriental) */
+function kuMatutino(lon, lonSol) { const a = kuNorm(lon - lonSol); return !(a > 0 && a < 180); }
+
+/* planetas que fazem fase na janela. dias = [{ sol: lon, p: { Mercury: { lon, vel }, ... } }, ...] em ordem de tempo, de 1 em 1 dia.
+   nascer/ocaso = a distância ao Sol cruza 15°; estação = a velocidade troca de sinal (ou zera). */
+function kuFases(dias) {
+  const achados = {}, LIM = 15;
+  const dist = (l, s) => { const a = kuNorm(l - s); return a > 180 ? 360 - a : a; };
+  for (let i = 1; i < dias.length; i++) {
+    const a = dias[i - 1], b = dias[i];
+    ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'].forEach(id => {
+      if (!a.p[id] || !b.p[id]) return;
+      const d0 = dist(a.p[id].lon, a.sol), d1 = dist(b.p[id].lon, b.sol);
+      if ((d0 - LIM) * (d1 - LIM) <= 0 && d0 !== d1) {
+        const saindo = d1 > d0;
+        achados[id] = achados[id] || [];
+        achados[id].push(saindo ? (kuMatutino(b.p[id].lon, b.sol) ? 'nascer' : 'ocaso') : (kuMatutino(b.p[id].lon, b.sol) ? 'ocaso' : 'nascer'));
+      }
+      const v0 = a.p[id].vel, v1 = b.p[id].vel;
+      if (typeof v0 === 'number' && typeof v1 === 'number' && (v0 === 0 || v1 === 0 || (v0 < 0) !== (v1 < 0))) {
+        achados[id] = achados[id] || [];
+        achados[id].push('estação');
+      }
+    });
+  }
+  Object.keys(achados).forEach(id => { achados[id] = Array.from(new Set(achados[id])); });
+  return achados;
+}
+
+/* entrada: { asc, mc, pos: { Sun..Saturn: lon }, sizigia: lon, fases: { id: [tipos] } (opcional), termos }  */
+function kuCalcular(e) {
+  const { asc, mc, pos, termos } = e;
+  const diurno = kuNorm(pos.Sun - asc) >= 180;
+  const fortuna = kuNorm(diurno ? (asc + pos.Moon - pos.Sun) : (asc + pos.Sun - pos.Moon));
+  const sAsc = kuSigno(asc), sMc = kuSigno(mc);
+  const cand = {};
+  const poe = (id, papel, extra) => { (cand[id] = cand[id] || { id, papeis: [] }).papeis.push(Object.assign({ papel }, extra || {})); };
+
+  poe(KU_DOMICILIO[sAsc], 'asc');
+  KU_IDS.forEach(id => { if (kuSigno(pos[id]) === sAsc) poe(id, 'signoAsc'); });
+  poe(KU_DOMICILIO[kuSigno(pos.Moon)], 'lua');
+  poe(KU_DOMICILIO[sMc], 'mc');
+  poe(KU_DOMICILIO[kuSigno(fortuna)], 'fortuna');
+  if (e.fases) Object.keys(e.fases).forEach(id => poe(id, 'fase', { tipos: e.fases[id] }));
+  if (typeof e.sizigia === 'number') poe(kuTermoSenhor(e.sizigia, termos), 'sizigia');
+
+  const lista = Object.keys(cand).map(id => {
+    const c = cand[id], dig = kuDignidades(id, pos[id], termos);
+    return Object.assign(c, { dig, pontos: dig.length, matutino: id === 'Sun' ? false : kuMatutino(pos[id], pos.Sun), signo: kuSigno(pos[id]) });
+  }).sort((a, b) => b.pontos - a.pontos || (b.matutino - a.matutino) || KU_IDS.indexOf(a.id) - KU_IDS.indexOf(b.id));
+
+  const topo = lista.length ? lista[0] : null;
+  const empatados = topo ? lista.filter(c => c.pontos === topo.pontos && c.matutino === topo.matutino) : [];
+  const escolhido = empatados.length === 1 ? topo : null;
+
+  /* método simples: senhor do Meio do Céu em ângulo (casa 1, 4, 7 ou 10 por signo, ou no signo de um dos quatro ângulos); senão quem está na casa 10; senão na 11 */
+  const casaDe = (lon) => (kuSigno(lon) - sAsc + 12) % 12 + 1;
+  const signosAng = [sAsc, sMc, (sAsc + 6) % 12, (sMc + 6) % 12];
+  const senhorMc = KU_DOMICILIO[sMc];
+  let simples = null;
+  if ([1, 4, 7, 10].indexOf(casaDe(pos[senhorMc])) >= 0 || signosAng.indexOf(kuSigno(pos[senhorMc])) >= 0) simples = { ids: [senhorMc], como: 'senhor do Meio do Céu em ângulo' };
+  else {
+    const n10 = KU_IDS.filter(id => casaDe(pos[id]) === 10), n11 = KU_IDS.filter(id => casaDe(pos[id]) === 11);
+    if (n10.length) simples = { ids: n10, como: 'planeta na casa 10' };
+    else if (n11.length) simples = { ids: n11, como: 'planeta na casa 11' };
+  }
+
+  return { diurno, fortuna, lista, escolhido, empatados, simples, senhorMc };
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { kuCalcular, kuFases, kuDignidades, kuTermoSenhor, kuMatutino, KU_DOMICILIO };
+}
+
+/* ---------------------------------------------------------------- TELA ---------------------------------------------------------------- */
+const KU_DIAS_JANELA = 7;
+
+function kuLerMapa() {
+  if (typeof currentCalculatedData === 'undefined' || !currentCalculatedData || typeof currentMapaId === 'undefined' || !currentMapaId) return { erro: 'Abra um mapa salvo no menu lateral.' };
+  if (window.mapaTemHorario === false) return { erro: 'O Kurios precisa do horário do mapa.' };
+  const d = currentCalculatedData, pos = {};
+  const chaves = { Sun: 'Sol', Moon: 'Lua', Mercury: 'Mercúrio', Venus: 'Vênus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno' };
+  KU_IDS.forEach(id => { pos[id] = d[chaves[id]] ? d[chaves[id]].grau_absoluto : 0; });
+  return { asc: d.Ascendente.grau_absoluto, mc: d.MC.grau_absoluto, pos, sizigia: d.Sizigia ? d.Sizigia.grau_absoluto : undefined };
+}
+
+/* fases em até 7 dias: pergunta ao motor o céu de 1 em 1 dia, no horário do nascimento */
+async function kuBuscarFases() {
+  if (typeof rzMotorHttp !== 'function') return null;
+  const m = currentMoment, g = currentGeo;
+  const fuso = (g.fuso !== undefined) ? g.fuso : Math.round(g.lon / 15);
+  const t0 = Date.UTC(m.getFullYear(), m.getMonth(), m.getDate(), m.getHours(), m.getMinutes()) - fuso * 3600000;
+  const motor = rzMotorHttp(g.lat, g.lon);
+  const chaves = { Mercury: 'Mercurio', Venus: 'Venus', Mars: 'Marte', Jupiter: 'Jupiter', Saturn: 'Saturno' };
+  const respostas = [];
+  for (let k = -KU_DIAS_JANELA; k <= KU_DIAS_JANELA; k++) respostas.push(motor(t0 + k * 86400000));
+  const js = await Promise.all(respostas);
+  const dias = js.map(j => {
+    const p = {};
+    Object.keys(chaves).forEach(id => {
+      const o = j.planetas[chaves[id]];
+      if (o) p[id] = { lon: kuNorm(o.grau_absoluto), vel: parseFloat(o.velocidade) };
+    });
+    return { sol: kuNorm(j.planetas.Sol.grau_absoluto), p };
+  });
+  return kuFases(dias);
+}
+
+function kuIcone(id, tam) { return (typeof planetaComNome === 'function') ? planetaComNome(id, tam || 22) : KU_NOMES[id]; }
+function kuSignoHtml(i) {
+  return (typeof signoComNome === 'function' && typeof getSignSvgHtmlDec === 'function') ? signoComNome(getSignSvgHtmlDec(i, 18), i) : KU_SIGNOS[i];
+}
+
+function kuLinha(c, destaque) {
+  const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(' · ');
+  const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' · ') : '—';
+  return `<div class="linha-info" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:8px 0; border-top: var(--contorno-fino) solid var(--azul-egipcio-claro); font-size:13px; ${destaque ? 'font-weight:700;' : ''}">
+      <span style="min-width:110px; display:inline-flex; align-items:center;">${kuIcone(c.id)}</span>
+      <span style="min-width:60px; display:inline-flex; align-items:center;">${kuSignoHtml(c.signo)}</span>
+      <span class="texto-apagado" style="flex:1; min-width:160px;">${papeis}</span>
+      <span class="texto-apagado" style="min-width:120px;">${dig}</span>
+      <span style="min-width:24px; text-align:right; color:var(--terracota);">${c.pontos}</span>
+    </div>`;
+}
+
+function kuMontarResultado(r) {
+  const simples = r.simples ? r.simples.ids.map(id => kuIcone(id)).join(' ') : '—';
+  let escolhido;
+  if (r.escolhido) escolhido = kuLinha(r.escolhido, true);
+  else if (r.empatados.length) escolhido = r.empatados.map(c => kuLinha(c, true)).join('') + `<div class="texto-apagado" style="font-size:12px; padding-top:6px;">Empate</div>`;
+  else escolhido = '<div class="texto-apagado">—</div>';
+  return `
+    <h3 class="titulo-secao">Candidatos</h3>
+    <div class="cartao">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
+    <hr class="divisa">
+    <h3 class="titulo-secao">Kurios</h3>
+    <div class="cartao">${escolhido}</div>
+    <hr class="divisa">
+    <h3 class="titulo-secao">Pelo Meio do Céu</h3>
+    <div class="cartao" style="font-size:13px; display:flex; align-items:center; gap:8px;">${simples}${r.simples ? `<span class="texto-apagado">${r.simples.como}</span>` : ''}</div>`;
+}
+
+async function kuExecutar() {
+  const area = document.getElementById('kuResultado');
+  if (!area) return;
+  const e = kuLerMapa();
+  if (e.erro) { area.innerHTML = `<div style="font-size:13px; font-weight:600; text-align:center; padding:16px 0;">${escapeHtml(e.erro)}</div>`; return; }
+  e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
+  try {
+    area.innerHTML = kuMontarResultado(kuCalcular(e));          // já mostra sem as fases, que dependem do motor
+    try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
+    if (document.getElementById('kuResultado') === area) area.innerHTML = kuMontarResultado(kuCalcular(e));
+  } catch (err) {
+    console.error(err);
+    area.innerHTML = `<div style="color:var(--terracota); font-weight:700; font-size:13px;">Não foi possível calcular: ${escapeHtml(err.message || String(err))}</div>`;
+  }
+}
+
+function iniciarModuloKurios() {
+  const container = document.getElementById('mandala-container');
+  if (!container) return;
+  container.innerHTML = `
+    <div style="width: 100%; display: flex; flex-direction: column;">
+      <div id="ku-container" class="painel" style="width: 100%;">
+        <div class="cabeca-ferramenta"><h3 class="titulo-ferramenta">Kurios</h3></div>
+        <div style="text-align:center; margin-bottom:8px;"><span class="selo">ferramenta de teste</span></div>
+        ${(typeof montarCabecalhoMandalaImagemHTML === 'function' && typeof currentCalculatedData !== 'undefined' && currentCalculatedData) ? montarCabecalhoMandalaImagemHTML(currentCalculatedData, null, { tintaSobreFolha: true }) : ''}
+        <hr class="divisa">
+        <div id="kuResultado"></div>
+        <hr class="divisa-fim">
+      </div>
+    </div>`;
+  kuExecutar();
+}
+if (typeof window !== 'undefined') Object.assign(window, { iniciarModuloKurios, kuExecutar });

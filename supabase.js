@@ -340,7 +340,7 @@ function aplicarLimiteEstiloPlanetas() {
 }
 /* FERRAMENTAS DE TESTE: só a conta admin (perfis.nivel = 'admin') vê e abre. Aqui a regra é OPOSTA à dos temas: enquanto o plano não
    chegou (ou a leitura falhou) a ferramenta fica ESCONDIDA — erro de rede nunca abre ferramenta de teste pra quem não é admin. */
-const FERRAMENTAS_SO_ADMIN = ['fasesVida', 'duracaoVida', 'isopsefia', 'retificacaoSizigia', 'catarche'];
+const FERRAMENTAS_SO_ADMIN = ['fasesVida', 'duracaoVida', 'isopsefia', 'retificacaoSizigia', 'catarche', 'kurios'];
 function usuarioEhAdmin() { return window.nivelPlano === 'admin'; }
 function ferramentaLiberada(modulo) { return !FERRAMENTAS_SO_ADMIN.includes(modulo) || usuarioEhAdmin(); }
 function aplicarVisibilidadeFerramentasAdmin() {
@@ -559,7 +559,7 @@ function reRenderizarModuloAtivo() {
 /* ORDEM DOS BOTÕES DA BARRA SUPERIOR (Configurações > Aparência)
    As chaves abaixo são as mesmas do atributo data-modulo-key de cada botão
    dentro de #top-bar .top-bar-controls, em index.html. */
-const ORDEM_BOTOES_TOPO_PADRAO = ['relatorio', 'tabelaTecnica', 'mandala', 'sinastria', 'direcoes', 'liberacao', 'decenios', 'profeccao', 'lotes', 'horas', 'fasesVida', 'duracaoVida', 'retificacaoSizigia', 'catarche', 'isopsefia', 'agenda', 'configuracoes', 'financeiro'];
+const ORDEM_BOTOES_TOPO_PADRAO = ['relatorio', 'tabelaTecnica', 'mandala', 'sinastria', 'direcoes', 'liberacao', 'decenios', 'profeccao', 'lotes', 'horas', 'fasesVida', 'duracaoVida', 'retificacaoSizigia', 'catarche', 'kurios', 'isopsefia', 'agenda', 'configuracoes', 'financeiro'];
 
 const ROTULOS_BOTOES_TOPO = {
   relatorio: 'Relatório',
@@ -576,6 +576,7 @@ const ROTULOS_BOTOES_TOPO = {
   duracaoVida: 'Duração da Vida (teste)',
   retificacaoSizigia: 'Achador de horário pela sizígia (teste)',
   catarche: 'Catarché (teste)',
+  kurios: 'Kurios (teste)',
   isopsefia: 'Isopsefia',
   agenda: 'Agenda',
   configuracoes: 'Configurações',
@@ -888,6 +889,13 @@ if (telaRestaurada) {
     if (!ferramentaLiberada(modulo)) {
       if (cRadix) cRadix.innerHTML = '<div style="padding:24px;text-align:center;font-size:13px;font-weight:600;">Esta ferramenta está disponível só para a conta admin.</div>';
     } else if (typeof iniciarModuloCatarche === 'function') iniciarModuloCatarche();
+  }
+  // 9E. KURIOS (Senhor da Natividade — ferramenta de teste; usa o mapa salvo em tela)
+  else if (modulo === 'kurios') {
+    if (cRadix) cRadix.style.display = 'block';
+    if (!ferramentaLiberada(modulo)) {
+      if (cRadix) cRadix.innerHTML = '<div style="padding:24px;text-align:center;font-size:13px;font-weight:600;">Esta ferramenta está disponível só para a conta admin.</div>';
+    } else if (typeof iniciarModuloKurios === 'function') iniciarModuloKurios();
   }
   // 10. RELATÓRIO (Mapa Natal Clássico em PDF)
   else if (modulo === 'relatorio') {
