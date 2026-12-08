@@ -348,6 +348,7 @@ function aplicarVisibilidadeFerramentasAdmin() {
     const btn = document.querySelector(`#top-bar [data-modulo-key="${chave}"]`);
     if (btn) btn.style.display = usuarioEhAdmin() ? '' : 'none';
   });
+  if (usuarioEhAdmin() && typeof kuriosAtualizarMapa === 'function') kuriosAtualizarMapa();   // o plano chegou depois do mapa: marca o Kurios nas mandalas
   if (FERRAMENTAS_SO_ADMIN.includes(window.moduloTecnicoAtivo)) abrirModuloTecnica(usuarioEhAdmin() ? window.moduloTecnicoAtivo : 'mandala', true);
 }
 async function carregarNivelPlano(userId) {

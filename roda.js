@@ -331,6 +331,10 @@ function desenharRodaSVG(o) {
   const ELEMENT_SIGN_COLORS = { fire: tinta.elementoFogo, earth: tinta.elementoTerra, air: tinta.elementoAr, water: tinta.elementoAgua };
 
   const data = ferr ? ferr.dados : currentCalculatedData;
+  /* Kurios do mapa natal (kurios.js): o K aparece embaixo do planeta em TODAS as mandalas que desenham o mapa natal (a principal e as das
+     ferramentas, que passam uma cópia dos dados dele). Mandala de outro mapa (revolução, trânsito...) não leva a marca. */
+  const mesmoMapaNatal = (a, b) => !!(a && b && a.Ascendente && b.Ascendente && a.Sol && b.Sol && a.Ascendente.grau_absoluto === b.Ascendente.grau_absoluto && a.Sol.grau_absoluto === b.Sol.grau_absoluto);
+  const kuriosId = (data && data.kurios) || (typeof currentCalculatedData !== 'undefined' && currentCalculatedData && currentCalculatedData.kurios && mesmoMapaNatal(data, currentCalculatedData) ? currentCalculatedData.kurios : null);
   const ascAbs = data.Ascendente.grau_absoluto;
   const mcAbs = data.MC ? data.MC.grau_absoluto : (ascAbs + 270) % 360;
   const nodeAbs = data.Nodo_Norte ? data.Nodo_Norte.grau_absoluto : 0;
@@ -1174,12 +1178,14 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
           luaInvertida: (currentGeo && currentGeo.lat < 0)
         });
         svg += `<text x="${(pPonto.x + item.rotDx).toFixed(1)}" y="${(pPonto.y + item.rotDy).toFixed(1)}" ${estiloGrau}>${formatDegMin(item.deg)}${retroSymbol}</text>`;
+        if (kuriosId === item.id) svg += marcaKuriosSVG(pPonto.x + item.rotDx, pPonto.y + item.rotDy + 14, 20, corAzulEgipcioClaro(), tinta.halo);
         return;
       }
 
       svg += `<g transform="translate(${pPonto.x}, ${pPonto.y})">
         <g transform="scale(0.36) translate(-50, -50)">${papiro ? getIconeFragmento('planeta', item.id, data) : (ferr ? ferr.fragmentoPlaneta(item.id) : planetIconFragment(item.id))}</g>
         <text x="${item.rotDx}" y="${item.rotDy}" ${estiloGrau}>${formatDegMin(item.deg)}${retroSymbol}</text>
+        ${kuriosId === item.id ? marcaKuriosSVG(item.rotDx, item.rotDy + 14, 20, corAzulEgipcioClaro(), tinta.halo) : ''}
       </g>`;
     });
 

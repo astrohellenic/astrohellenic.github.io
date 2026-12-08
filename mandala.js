@@ -685,6 +685,7 @@ async function executarCalculoInterno(opcoes) {
       Saturno: { grau_absoluto: planetas.Saturno ? planetas.Saturno.grau_absoluto : 0, retro: checkRetro(planetas.Saturno), vel: velocidadeDoMotor(planetas.Saturno), lat: planetas.Saturno ? parseFloat(planetas.Saturno.latitude) || 0 : 0 }
       };
 
+    if (typeof kuriosAtualizarMapa === 'function') kuriosAtualizarMapa();   // Kurios: o K embaixo do planeta em todas as mandalas (kurios.js)
     if (opcoes && opcoes.soCalcular) return true;
     // novo mapa/momento: as telas guardadas das outras ferramentas (ver abrirModuloTecnica) ficaram velhas.
     // Mesmo mapa reaberto (opcoes.mapaIgual): nada é descartado, as ferramentas ficam do jeito que estão.

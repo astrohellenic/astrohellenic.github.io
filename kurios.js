@@ -121,13 +121,18 @@ if (typeof module !== 'undefined' && module.exports) {
 const KU_DIAS_JANELA = 7;
 let kuUltimo = null;
 
-function kuLerMapa() {
-  if (typeof currentCalculatedData === 'undefined' || !currentCalculatedData || typeof currentMapaId === 'undefined' || !currentMapaId) return { erro: 'Abra um mapa salvo no menu lateral.' };
+/* lê os dados do mapa em tela (salvo ou não) */
+function kuLerDados() {
+  if (typeof currentCalculatedData === 'undefined' || !currentCalculatedData) return { erro: 'Abra um mapa.' };
   if (window.mapaTemHorario === false) return { erro: 'O Kurios precisa do horário do mapa.' };
   const d = currentCalculatedData, pos = {};
   const chaves = { Sun: 'Sol', Moon: 'Lua', Mercury: 'Mercúrio', Venus: 'Vênus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno' };
   KU_IDS.forEach(id => { pos[id] = d[chaves[id]] ? d[chaves[id]].grau_absoluto : 0; });
   return { asc: d.Ascendente.grau_absoluto, mc: d.MC.grau_absoluto, pos, sizigia: d.Sizigia ? d.Sizigia.grau_absoluto : undefined };
+}
+function kuLerMapa() {
+  if (typeof currentMapaId === 'undefined' || !currentMapaId) return { erro: 'Abra um mapa salvo no menu lateral.' };
+  return kuLerDados();
 }
 
 /* fases em até 7 dias: pergunta ao motor o céu de 1 em 1 dia, no horário do nascimento */
@@ -202,6 +207,42 @@ async function kuExecutar() {
   }
 }
 
+/* ---------- Kurios nas mandalas ----------
+   Calcula o kurios do mapa em tela e o guarda em currentCalculatedData.kurios (id do planeta); roda.js desenha o K embaixo dele em todas as
+   mandalas. Só para a conta que tem a ferramenta (admin). A busca de fases pede ~15 consultas ao motor, então fica guardada por mapa/horário. */
+const kuMemoria = {};
+let kuAssinaturaAtual = null;
+function kuAssinatura() {
+  if (typeof currentMoment === 'undefined' || !currentMoment || typeof currentGeo === 'undefined' || !currentGeo) return null;
+  return [currentMoment.getTime(), currentGeo.lat, currentGeo.lon, currentGeo.fuso].join('|');
+}
+async function kuriosAtualizarMapa() {
+  if (typeof usuarioEhAdmin === 'function' && !usuarioEhAdmin()) return;
+  const dados = currentCalculatedData, ass = kuAssinatura();
+  if (!dados || !ass) return;
+  kuAssinaturaAtual = ass;
+  const aplicar = (id) => {
+    if (kuAssinaturaAtual !== ass || currentCalculatedData !== dados) return;   // outro mapa chegou enquanto calculava
+    const mudou = (dados.kurios || null) !== (id || null);
+    dados.kurios = id || null;
+    if (!mudou) return;
+    if (typeof descartarModulosGuardados === 'function') descartarModulosGuardados();
+    const mod = window.moduloTecnicoAtivo || 'mandala';
+    if ((mod === 'mandala' || mod === 'radix') && typeof renderMandala === 'function') renderMandala();
+  };
+  if (ass in kuMemoria) { aplicar(kuMemoria[ass]); return; }
+  const e = kuLerDados();
+  if (e.erro) return;
+  e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
+  try {
+    try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
+    const r = kuCalcular(e);
+    const id = r.escolhido ? r.escolhido.id : null;
+    if (e.fases) kuMemoria[ass] = id;      // sem a busca de fases o resultado é provisório: não guarda
+    aplicar(id);
+  } catch (err) { console.warn('Kurios: não foi possível marcar na mandala', err); }
+}
+
 function iniciarModuloKurios() {
   const container = document.getElementById('mandala-container');
   if (!container) return;
@@ -252,4 +293,4 @@ async function capturarKuriosParaRelatorio() {
     alert('Não foi possível adicionar esta tela ao relatório.');
   }
 }
-if (typeof window !== 'undefined') Object.assign(window, { iniciarModuloKurios, kuExecutar, salvarKuriosNaGaleria, capturarKuriosParaRelatorio });
+if (typeof window !== 'undefined') Object.assign(window, { kuriosAtualizarMapa, iniciarModuloKurios, kuExecutar, salvarKuriosNaGaleria, capturarKuriosParaRelatorio });
