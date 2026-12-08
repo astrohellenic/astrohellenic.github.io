@@ -20,7 +20,7 @@ const KU_EXALTACAO = { Sun: 0, Moon: 1, Mercury: 5, Venus: 11, Mars: 9, Jupiter:
 /* triplicidade (Doroteu): os três senhores de cada elemento (diurno, noturno, participante); elemento = índice do signo % 4 (fogo, terra, ar, água) */
 const KU_TRIPLICIDADE = [['Sun', 'Jupiter', 'Saturn'], ['Venus', 'Moon', 'Mars'], ['Saturn', 'Mercury', 'Jupiter'], ['Venus', 'Mars', 'Moon']];
 const KU_SIMBOLO_TERMO = { '♃': 'Jupiter', '♀': 'Venus', '☿': 'Mercury', '♂': 'Mars', '♄': 'Saturn' };
-const KU_PAPEIS = { asc: 'Ascendente', signoAsc: 'no signo do Ascendente', lua: 'Lua', mc: 'Meio do Céu', fortuna: 'Fortuna', fase: 'fase', sizigia: 'lunação' };
+const KU_PAPEIS = { asc: 'senhor do Ascendente', signoAsc: 'no signo do Ascendente', lua: 'senhor da Lua', mc: 'senhor do Meio do Céu', fortuna: 'senhor da Fortuna', fase: 'faz fase', sizigia: 'senhor do termo da lunação' };
 const KU_DIGNIDADES = { dom: 'domicílio', exa: 'exaltação', tri: 'triplicidade', termo: 'termo' };
 
 const kuNorm = (x) => ((x % 360) + 360) % 360;
