@@ -136,7 +136,15 @@ function kuLerMapa() {
 }
 
 /* fases em até 7 dias: pergunta ao motor o céu de 1 em 1 dia, no horário do nascimento */
+const kuFasesMemoria = {};
 async function kuBuscarFases() {
+  const ass = kuAssinatura();
+  if (ass && kuFasesMemoria[ass]) return kuFasesMemoria[ass];
+  const prom = kuBuscarFasesSemCache();
+  if (ass) { kuFasesMemoria[ass] = prom; prom.catch(() => { delete kuFasesMemoria[ass]; }); }
+  return prom;
+}
+async function kuBuscarFasesSemCache() {
   if (typeof rzMotorHttp !== 'function') return null;
   const m = currentMoment, g = currentGeo;
   const fuso = (g.fuso !== undefined) ? g.fuso : Math.round(g.lon / 15);
@@ -162,10 +170,50 @@ function kuSignoHtml(i) {
   return (typeof signoComNome === 'function' && typeof getSignSvgHtmlDec === 'function') ? signoComNome(getSignSvgHtmlDec(i, 18), i) : KU_SIGNOS[i];
 }
 
-function kuLinha(c, destaque) {
+/* ---------- A escolha do astrólogo ----------
+   Há dois jeitos de achar o kurios: pelos PONTOS (Porfírio: cada dignidade vale 1 ponto) e pelo MEIO DO CÉU (o senhor do Meio do Céu se está em ângulo; senão quem
+   está na casa 10; senão na 11). Ele escolhe qual vale e, se der empate dentro do jeito escolhido, qual planeta recebe a marca. Fica guardada no mapa
+   (mapas.kurios_escolha): { metodo: 'pontos' | 'mc', planeta: id | null }. */
+let kuEscolha = { metodo: 'pontos', planeta: null };
+let kuEscolhaDoMapa = null;
+function kuConjuntos(r) { return { pontos: r.escolhido ? [r.escolhido.id] : r.empatados.map(c => c.id), mc: r.simples ? r.simples.ids : [] }; }
+function kuIdEscolhido(r, esc) {
+  const c = kuConjuntos(r)[esc.metodo === 'mc' ? 'mc' : 'pontos'];
+  if (c.length === 1) return c[0];
+  if (c.length > 1) return c.indexOf(esc.planeta) >= 0 ? esc.planeta : null;
+  return null;
+}
+async function kuCarregarEscolha() {
+  const idMapa = (typeof currentMapaId !== 'undefined' && currentMapaId) ? String(currentMapaId) : '';
+  if (kuEscolhaDoMapa === idMapa) return;
+  kuEscolhaDoMapa = idMapa;
+  kuEscolha = { metodo: 'pontos', planeta: null };
+  if (!idMapa) return;
+  try {
+    const { data, error } = await supabaseClient.from('mapas').select('kurios_escolha').eq('id', currentMapaId).maybeSingle();
+    if (error) throw error;
+    if (kuEscolhaDoMapa !== idMapa) return;   // outro mapa chegou enquanto lia
+    if (data && data.kurios_escolha) kuEscolha = Object.assign({ metodo: 'pontos', planeta: null }, data.kurios_escolha);
+  } catch (err) { console.warn('Kurios: não foi possível ler a escolha do mapa', err); }
+}
+async function kuSalvarEscolha() {
+  if (typeof currentMapaId === 'undefined' || !currentMapaId) return;   // mapa sem salvar: vale só enquanto estiver aberto
+  const { error } = await supabaseClient.from('mapas').update({ kurios_escolha: kuEscolha }).eq('id', currentMapaId);
+  if (error) { console.error(error); alert('Não foi possível guardar a escolha do Kurios neste mapa: ' + (error.message || error)); }
+}
+function kuEscolherMetodo(m) { kuEscolha.metodo = m; kuAposEscolha(); }
+function kuEscolherPlaneta(m, id) { kuEscolha.metodo = m; kuEscolha.planeta = id; kuAposEscolha(); }
+function kuAposEscolha() {
+  kuSalvarEscolha();
+  const area = document.getElementById('kuResultado');
+  if (area && kuUltimo) area.innerHTML = kuMontarResultado(kuUltimo);
+  if (kuUltimo) kuAplicarMarca(kuUltimo);
+}
+
+function kuLinha(c, destaque, ativo, aoTocar) {
   const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(' · ');
   const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' · ') : '—';
-  return `<div class="cartao" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px; ${destaque ? 'font-weight:700;' : ''}">
+  return `<div class="cartao${ativo ? ' ativo' : ''}"${aoTocar ? ` onclick="${aoTocar}" style="cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px;${destaque ? ' font-weight:700;' : ''}"` : ` style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px;${destaque ? ' font-weight:700;' : ''}"`}>
       <span style="min-width:110px; display:inline-flex; align-items:center;">${kuIcone(c.id)}</span>
       <span style="min-width:60px; display:inline-flex; align-items:center;">${kuSignoHtml(c.signo)}</span>
       <span class="texto-apagado" style="flex:1; min-width:160px;">${papeis}</span>
@@ -175,19 +223,65 @@ function kuLinha(c, destaque) {
 }
 
 function kuMontarResultado(r) {
-  const simples = r.simples ? r.simples.ids.map(id => kuIcone(id)).join(' ') : '—';
-  let escolhido;
-  if (r.escolhido) escolhido = kuLinha(r.escolhido, true);
-  else if (r.empatados.length) escolhido = r.empatados.map(c => kuLinha(c, true)).join('');
-  else escolhido = '<div class="cartao texto-apagado">—</div>';
-  const pelaMc = `<div class="cartao" style="font-size:13px; display:flex; align-items:center; gap:8px; padding:10px 14px;">${simples}${r.simples ? `<span class="texto-apagado">${r.simples.como}</span>` : ''}</div>`;
+  const conj = kuConjuntos(r), ativoM = kuEscolha.metodo === 'mc' ? 'mc' : 'pontos', escolhido = kuIdEscolhido(r, kuEscolha);
+  const topo = 'border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);';
+  const rotulo = (m, nome) => `<div class="rotulo" onclick="kuEscolherMetodo('${m}')" style="cursor:pointer; margin:0 0 6px 8px;">${ativoM === m ? '●' : '○'} ${nome}</div>`;
+  /* pelos pontos: o escolhido, ou os empatados (toca no que recebe a marca) */
+  const linhasPontos = conj.pontos.length
+    ? r.lista.filter(c => conj.pontos.indexOf(c.id) >= 0).map(c => kuLinha(c, true, conj.pontos.length > 1 && ativoM === 'pontos' && escolhido === c.id, conj.pontos.length > 1 ? `kuEscolherPlaneta('pontos','${c.id}')` : `kuEscolherMetodo('pontos')`)).join('')
+    : '<div class="cartao texto-apagado">—</div>';
+  /* pelo Meio do Céu */
+  const linhaMc = (id) => {
+    const ativo = conj.mc.length > 1 && ativoM === 'mc' && escolhido === id;
+    return `<div class="cartao${ativo ? ' ativo' : ''}" onclick="${conj.mc.length > 1 ? `kuEscolherPlaneta('mc','${id}')` : `kuEscolherMetodo('mc')`}" style="cursor:pointer; font-size:13px; display:flex; align-items:center; gap:8px; padding:10px 14px;">${kuIcone(id)}<span class="texto-apagado">${r.simples.como}</span></div>`;
+  };
+  const linhasMc = conj.mc.length ? conj.mc.map(linhaMc).join('') : '<div class="cartao texto-apagado">—</div>';
   return `
     <h3 class="titulo-secao">Candidatos</h3>
-    <div class="grade-linhas" style="margin-bottom:22px; border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
+    <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
     <h3 class="titulo-secao">Kurios</h3>
-    <div class="grade-linhas" style="margin-bottom:22px; border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);">${escolhido}</div>
-    <h3 class="titulo-secao">Pelo Meio do Céu</h3>
-    <div class="grade-linhas" style="border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);">${pelaMc}</div>`;
+    ${rotulo('pontos', 'Pelos pontos')}
+    <div class="grade-linhas" style="margin-bottom:18px; ${topo}">${linhasPontos}</div>
+    ${rotulo('mc', 'Pelo Meio do Céu')}
+    <div class="grade-linhas" style="${topo}">${linhasMc}</div>`;
+}
+
+/* ---------- Kurios nas mandalas ----------
+   O kurios escolhido vai para currentCalculatedData.kurios (id do planeta); roda.js desenha o K embaixo dele em todas as mandalas. Só para a conta
+   que tem a ferramenta (admin). A busca de fases pede ~15 consultas ao motor, então o resultado fica guardado por mapa/horário. */
+const kuMemoria = {};
+let kuAssinaturaAtual = null;
+function kuAssinatura() {
+  if (typeof currentMoment === 'undefined' || !currentMoment || typeof currentGeo === 'undefined' || !currentGeo) return null;
+  return [currentMoment.getTime(), currentGeo.lat, currentGeo.lon, currentGeo.fuso].join('|');
+}
+function kuAplicarMarca(r) {
+  const dados = currentCalculatedData, ass = kuAssinatura();
+  if (!dados || !ass || ass !== kuAssinaturaAtual) return;   // outro mapa chegou enquanto calculava
+  const id = kuIdEscolhido(r, kuEscolha);
+  const mudou = (dados.kurios || null) !== (id || null);
+  dados.kurios = id || null;
+  if (!mudou) return;
+  if (typeof descartarModulosGuardados === 'function') descartarModulosGuardados();
+  const mod = window.moduloTecnicoAtivo || 'mandala';
+  if ((mod === 'mandala' || mod === 'radix') && typeof renderMandala === 'function') renderMandala();
+}
+async function kuriosAtualizarMapa() {
+  if (typeof usuarioEhAdmin === 'function' && !usuarioEhAdmin()) return;
+  const dados = currentCalculatedData, ass = kuAssinatura();
+  if (!dados || !ass) return;
+  kuAssinaturaAtual = ass;
+  await kuCarregarEscolha();
+  if (ass in kuMemoria) { kuAplicarMarca(kuMemoria[ass]); return; }
+  const e = kuLerDados();
+  if (e.erro) return;
+  e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
+  try {
+    try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
+    const r = kuCalcular(e);
+    if (e.fases) kuMemoria[ass] = r;      // sem a busca de fases o resultado é provisório: não guarda
+    kuAplicarMarca(r);
+  } catch (err) { console.warn('Kurios: não foi possível marcar na mandala', err); }
 }
 
 async function kuExecutar() {
@@ -195,52 +289,22 @@ async function kuExecutar() {
   if (!area) return;
   const e = kuLerMapa();
   if (e.erro) { area.innerHTML = `<div style="font-size:13px; font-weight:600; text-align:center; padding:16px 0;">${escapeHtml(e.erro)}</div>`; return; }
+  kuAssinaturaAtual = kuAssinatura();
+  await kuCarregarEscolha();
   e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
   try {
     kuUltimo = kuCalcular(e);
     area.innerHTML = kuMontarResultado(kuUltimo);          // já mostra sem as fases, que dependem do motor
     try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
-    if (document.getElementById('kuResultado') === area) { kuUltimo = kuCalcular(e); area.innerHTML = kuMontarResultado(kuUltimo); }
+    if (document.getElementById('kuResultado') === area) {
+      kuUltimo = kuCalcular(e);
+      area.innerHTML = kuMontarResultado(kuUltimo);
+      if (e.fases) { kuMemoria[kuAssinaturaAtual] = kuUltimo; kuAplicarMarca(kuUltimo); }
+    }
   } catch (err) {
     console.error(err);
     area.innerHTML = `<div style="color:var(--terracota); font-weight:700; font-size:13px;">Não foi possível calcular: ${escapeHtml(err.message || String(err))}</div>`;
   }
-}
-
-/* ---------- Kurios nas mandalas ----------
-   Calcula o kurios do mapa em tela e o guarda em currentCalculatedData.kurios (id do planeta); roda.js desenha o K embaixo dele em todas as
-   mandalas. Só para a conta que tem a ferramenta (admin). A busca de fases pede ~15 consultas ao motor, então fica guardada por mapa/horário. */
-const kuMemoria = {};
-let kuAssinaturaAtual = null;
-function kuAssinatura() {
-  if (typeof currentMoment === 'undefined' || !currentMoment || typeof currentGeo === 'undefined' || !currentGeo) return null;
-  return [currentMoment.getTime(), currentGeo.lat, currentGeo.lon, currentGeo.fuso].join('|');
-}
-async function kuriosAtualizarMapa() {
-  if (typeof usuarioEhAdmin === 'function' && !usuarioEhAdmin()) return;
-  const dados = currentCalculatedData, ass = kuAssinatura();
-  if (!dados || !ass) return;
-  kuAssinaturaAtual = ass;
-  const aplicar = (id) => {
-    if (kuAssinaturaAtual !== ass || currentCalculatedData !== dados) return;   // outro mapa chegou enquanto calculava
-    const mudou = (dados.kurios || null) !== (id || null);
-    dados.kurios = id || null;
-    if (!mudou) return;
-    if (typeof descartarModulosGuardados === 'function') descartarModulosGuardados();
-    const mod = window.moduloTecnicoAtivo || 'mandala';
-    if ((mod === 'mandala' || mod === 'radix') && typeof renderMandala === 'function') renderMandala();
-  };
-  if (ass in kuMemoria) { aplicar(kuMemoria[ass]); return; }
-  const e = kuLerDados();
-  if (e.erro) return;
-  e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
-  try {
-    try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
-    const r = kuCalcular(e);
-    const id = r.escolhido ? r.escolhido.id : null;
-    if (e.fases) kuMemoria[ass] = id;      // sem a busca de fases o resultado é provisório: não guarda
-    aplicar(id);
-  } catch (err) { console.warn('Kurios: não foi possível marcar na mandala', err); }
 }
 
 function iniciarModuloKurios() {
@@ -293,4 +357,4 @@ async function capturarKuriosParaRelatorio() {
     alert('Não foi possível adicionar esta tela ao relatório.');
   }
 }
-if (typeof window !== 'undefined') Object.assign(window, { kuriosAtualizarMapa, iniciarModuloKurios, kuExecutar, salvarKuriosNaGaleria, capturarKuriosParaRelatorio });
+if (typeof window !== 'undefined') Object.assign(window, { kuEscolherMetodo, kuEscolherPlaneta, kuriosAtualizarMapa, iniciarModuloKurios, kuExecutar, salvarKuriosNaGaleria, capturarKuriosParaRelatorio });
