@@ -151,6 +151,9 @@ function _namespacearIdsIcone(svgTexto) {
    próprio no Tema Céu (pontos de luz) e não passa por aqui. Fora do Tema Céu nada muda. */
 // planetas FORA da seita: azul egípcio claro (a cor de tudo que é pintado; paleta de época, temas.css) — ver corAzulEgipcioClaro
 function corAzulEgipcioClaro() { return (typeof paletaEpoca === 'function') ? paletaEpoca(false).azulClaro : '#1F5FA3'; }
+/* COROA (monoline, grade 64): foi o primeiro ícone do Kurios; guardada para outro uso (ex.: realeza, posição, "rei" do mapa). Uso: <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICONE_COROA_MONOLINE}</svg> */
+const ICONE_COROA_MONOLINE = '<path d="M8,44 L16,18 L26,32 L32,12 L38,32 L48,18 L56,44 Z"/><line x1="8" y1="52" x2="56" y2="52"/>';
+
 /* MARCA DO KURIOS (senhor da natividade, kurios.js): o K da Cinzel em negrito com dois tracinhos em cada canto, desenhado em grade 64 (vetor, sem depender da fonte).
    Vai embaixo do planeta que é o kurios, em todas as mandalas (roda.js), do tamanho das marcas ℞ e M/V, no azul do site. */
 const KURIOS_MARCA_K_D = "M21.21 42.29V21.71Q21.17 20.75 20.49 20.06Q19.8 19.37 18.83 19.37H18.35V19H29.64V19.37H29.16Q28.19 19.37 27.51 20.06Q26.82 20.75 26.78 21.71V42.29Q26.82 43.25 27.51 43.94Q28.19 44.63 29.16 44.63H29.64V45H18.35V44.63H18.83Q19.8 44.63 20.49 43.94Q21.17 43.25 21.21 42.29ZM44.05 19V19.33H43.9Q42.68 19.33 41.64 19.82Q40.75 20.26 40.08 20.86L32.65 29.7L41.86 42.33Q42.72 43.44 43.61 44.02Q44.5 44.59 45.65 44.63V45H42.6Q42.2 45 41.25 44.96Q40.3 44.93 39.11 44.67Q37.92 44.41 36.72 43.76Q35.51 43.11 34.62 41.92Q34.43 41.66 33.88 40.91Q33.32 40.17 32.58 39.13Q31.83 38.09 31.03 37Q30.24 35.9 29.53 34.93Q28.82 33.97 28.42 33.34L27.97 32.74L36.85 21.01Q37.26 20.41 36.96 19.89Q36.66 19.33 35.92 19.33H35.55V19Z";
