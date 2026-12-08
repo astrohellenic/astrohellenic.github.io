@@ -119,6 +119,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
 /* ---------------------------------------------------------------- TELA ---------------------------------------------------------------- */
 const KU_DIAS_JANELA = 7;
+let kuUltimo = null;
 
 function kuLerMapa() {
   if (typeof currentCalculatedData === 'undefined' || !currentCalculatedData || typeof currentMapaId === 'undefined' || !currentMapaId) return { erro: 'Abra um mapa salvo no menu lateral.' };
@@ -159,7 +160,7 @@ function kuSignoHtml(i) {
 function kuLinha(c, destaque) {
   const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(' · ');
   const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' · ') : '—';
-  return `<div class="linha-info" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:8px 0; border-top: var(--contorno-fino) solid var(--azul-egipcio-claro); font-size:13px; ${destaque ? 'font-weight:700;' : ''}">
+  return `<div class="cartao" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px; ${destaque ? 'font-weight:700;' : ''}">
       <span style="min-width:110px; display:inline-flex; align-items:center;">${kuIcone(c.id)}</span>
       <span style="min-width:60px; display:inline-flex; align-items:center;">${kuSignoHtml(c.signo)}</span>
       <span class="texto-apagado" style="flex:1; min-width:160px;">${papeis}</span>
@@ -172,17 +173,16 @@ function kuMontarResultado(r) {
   const simples = r.simples ? r.simples.ids.map(id => kuIcone(id)).join(' ') : '—';
   let escolhido;
   if (r.escolhido) escolhido = kuLinha(r.escolhido, true);
-  else if (r.empatados.length) escolhido = r.empatados.map(c => kuLinha(c, true)).join('') + `<div class="texto-apagado" style="font-size:12px; padding-top:6px;">Empate</div>`;
-  else escolhido = '<div class="texto-apagado">—</div>';
+  else if (r.empatados.length) escolhido = r.empatados.map(c => kuLinha(c, true)).join('');
+  else escolhido = '<div class="cartao texto-apagado">—</div>';
+  const pelaMc = `<div class="cartao" style="font-size:13px; display:flex; align-items:center; gap:8px; padding:10px 14px;">${simples}${r.simples ? `<span class="texto-apagado">${r.simples.como}</span>` : ''}</div>`;
   return `
     <h3 class="titulo-secao">Candidatos</h3>
-    <div class="cartao">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
-    <hr class="divisa">
+    <div class="grade-linhas" style="margin-bottom:22px; border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
     <h3 class="titulo-secao">Kurios</h3>
-    <div class="cartao">${escolhido}</div>
-    <hr class="divisa">
+    <div class="grade-linhas" style="margin-bottom:22px; border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);">${escolhido}</div>
     <h3 class="titulo-secao">Pelo Meio do Céu</h3>
-    <div class="cartao" style="font-size:13px; display:flex; align-items:center; gap:8px;">${simples}${r.simples ? `<span class="texto-apagado">${r.simples.como}</span>` : ''}</div>`;
+    <div class="grade-linhas" style="border-top: var(--contorno-fino) solid var(--azul-egipcio-claro);">${pelaMc}</div>`;
 }
 
 async function kuExecutar() {
@@ -192,9 +192,10 @@ async function kuExecutar() {
   if (e.erro) { area.innerHTML = `<div style="font-size:13px; font-weight:600; text-align:center; padding:16px 0;">${escapeHtml(e.erro)}</div>`; return; }
   e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
   try {
-    area.innerHTML = kuMontarResultado(kuCalcular(e));          // já mostra sem as fases, que dependem do motor
+    kuUltimo = kuCalcular(e);
+    area.innerHTML = kuMontarResultado(kuUltimo);          // já mostra sem as fases, que dependem do motor
     try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
-    if (document.getElementById('kuResultado') === area) area.innerHTML = kuMontarResultado(kuCalcular(e));
+    if (document.getElementById('kuResultado') === area) { kuUltimo = kuCalcular(e); area.innerHTML = kuMontarResultado(kuUltimo); }
   } catch (err) {
     console.error(err);
     area.innerHTML = `<div style="color:var(--terracota); font-weight:700; font-size:13px;">Não foi possível calcular: ${escapeHtml(err.message || String(err))}</div>`;
@@ -207,7 +208,14 @@ function iniciarModuloKurios() {
   container.innerHTML = `
     <div style="width: 100%; display: flex; flex-direction: column;">
       <div id="ku-container" class="painel" style="width: 100%;">
-        <div class="cabeca-ferramenta"><h3 class="titulo-ferramenta">Kurios</h3></div>
+        <div class="cabeca-ferramenta"><h3 class="titulo-ferramenta">Kurios</h3><div class="acoes-ferramenta">
+          <button type="button" onclick="salvarKuriosNaGaleria()" title="Salvar o resultado como imagem na galeria (com título e cabeçalho)" class="botao-icone">
+            <svg class="icone" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="44" rx="4"/><circle cx="21" cy="25" r="5"/><path d="M6,46 L22,32 L34,43 L44,34 L58,47"/></svg>
+          </button>
+          <button type="button" onclick="capturarKuriosParaRelatorio()" title="Adicionar ao Relatório (sem cabeçalho)" class="botao-icone">
+            <svg class="icone" viewBox="0 0 64 64"><path d="M14,4 H40 L50,14 V60 H14 Z"/><path d="M40,4 V14 H50"/><line x1="21" y1="28" x2="43" y2="28"/><line x1="21" y1="38" x2="43" y2="38"/><line x1="21" y1="48" x2="35" y2="48"/></svg>
+          </button>
+        </div></div>
         <div style="text-align:center; margin-bottom:8px;"><span class="selo">ferramenta de teste</span></div>
         ${(typeof montarCabecalhoMandalaImagemHTML === 'function' && typeof currentCalculatedData !== 'undefined' && currentCalculatedData) ? montarCabecalhoMandalaImagemHTML(currentCalculatedData, null, { tintaSobreFolha: true }) : ''}
         <hr class="divisa">
@@ -215,6 +223,33 @@ function iniciarModuloKurios() {
         <hr class="divisa-fim">
       </div>
     </div>`;
+  kuUltimo = null;
   kuExecutar();
 }
-if (typeof window !== 'undefined') Object.assign(window, { iniciarModuloKurios, kuExecutar });
+
+/* ---------- Salvar na galeria e adicionar ao Relatório (mesmo padrão das outras ferramentas) ---------- */
+function salvarKuriosNaGaleria() {
+  const area = document.getElementById('kuResultado');
+  if (!area || !kuUltimo) { alert('Abra um mapa salvo primeiro.'); return; }
+  capturarESalvarNaGaleria(
+    () => gerarImagemHtmlComCabecalho(area, { titulo: 'KURIOS', comCabecalho: true, papiro: true }),
+    `Astro_Hellenic_Kurios_${(currentSubjectName || 'mapa').replace(/\s+/g, '_')}.png`
+  );
+}
+
+async function capturarKuriosParaRelatorio() {
+  const area = document.getElementById('kuResultado');
+  if (!area || !kuUltimo) { alert('Abra um mapa salvo primeiro.'); return; }
+  try {
+    const papiro = window.temaMandala === 'ceu';
+    const modoEscuro = !papiro && document.documentElement.classList.contains('tema-escuro');
+    const fundo = papiro ? null : (modoEscuro ? '#1c1917' : fundoPainelClaro());
+    const canvas = recortarCanvasAoConteudo(await gerarImagemHtmlComCabecalho(area, { comCabecalho: false, papiro: true }), fundo);
+    const total = adicionarCapturaRelatorio('kurios', canvas.toDataURL('image/png'));
+    alert(`"Kurios" foi adicionado ao relatório (${total}ª imagem desta ferramenta). Gere o relatório novamente para ver essa página atualizada.`);
+  } catch (err) {
+    console.error('Erro ao adicionar o Kurios ao relatório:', err);
+    alert('Não foi possível adicionar esta tela ao relatório.');
+  }
+}
+if (typeof window !== 'undefined') Object.assign(window, { iniciarModuloKurios, kuExecutar, salvarKuriosNaGaleria, capturarKuriosParaRelatorio });
