@@ -89,13 +89,16 @@ function kuCalcular(e) {
   if (e.fases) Object.keys(e.fases).forEach(id => poe(id, 'fase', { tipos: e.fases[id] }));
   if (typeof e.sizigia === 'number') poe(kuTermoSenhor(e.sizigia, termos), 'sizigia');
 
+  /* Sob os raios do Sol (a menos de 15°) o planeta não consegue sair de sob os raios, que é o teste do Porfírio para o kurios: fica na lista, mas fora da disputa. O Sol não conta contra si mesmo. */
+  const distSol = (id) => { const a = kuNorm(pos[id] - pos.Sun); return a > 180 ? 360 - a : a; };
   const lista = Object.keys(cand).map(id => {
     const c = cand[id], dig = kuDignidades(id, pos[id], termos);
-    return Object.assign(c, { dig, pontos: dig.length, matutino: id === 'Sun' ? false : kuMatutino(pos[id], pos.Sun), signo: kuSigno(pos[id]) });
-  }).sort((a, b) => b.pontos - a.pontos || (b.matutino - a.matutino) || KU_IDS.indexOf(a.id) - KU_IDS.indexOf(b.id));
+    return Object.assign(c, { dig, pontos: dig.length, matutino: id === 'Sun' ? false : kuMatutino(pos[id], pos.Sun), signo: kuSigno(pos[id]), sobRaios: id !== 'Sun' && distSol(id) < 15 });
+  }).sort((a, b) => (a.sobRaios - b.sobRaios) || b.pontos - a.pontos || (b.matutino - a.matutino) || KU_IDS.indexOf(a.id) - KU_IDS.indexOf(b.id));
 
-  const topo = lista.length ? lista[0] : null;
-  const empatados = topo ? lista.filter(c => c.pontos === topo.pontos && c.matutino === topo.matutino) : [];
+  const aptos = lista.filter(c => !c.sobRaios);
+  const topo = aptos.length ? aptos[0] : null;
+  const empatados = topo ? aptos.filter(c => c.pontos === topo.pontos && c.matutino === topo.matutino) : [];
   const escolhido = empatados.length === 1 ? topo : null;
 
   /* método simples: senhor do Meio do Céu em ângulo (casa 1, 4, 7 ou 10 por signo, ou no signo de um dos quatro ângulos); senão quem está na casa 10; senão na 11 */
@@ -212,13 +215,14 @@ function kuAposEscolha() {
 
 function kuLinha(c, destaque, ativo, aoTocar) {
   const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(' · ');
-  const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' · ') : '—';
-  return `<div class="cartao${ativo ? ' ativo' : ''}"${aoTocar ? ` onclick="${aoTocar}" style="cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px;${destaque ? ' font-weight:700;' : ''}"` : ` style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px;${destaque ? ' font-weight:700;' : ''}"`}>
+  const dig = c.sobRaios ? 'sob os raios' : (c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' · ') : '—');
+  const apagado = c.sobRaios ? ' opacity:.55;' : '';
+  return `<div class="cartao${ativo ? ' ativo' : ''}"${aoTocar ? ` onclick="${aoTocar}" style="cursor:pointer;${apagado} display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px;${destaque ? ' font-weight:700;' : ''}"` : ` style="${apagado} display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; font-size:13px;${destaque ? ' font-weight:700;' : ''}"`}>
       <span style="min-width:110px; display:inline-flex; align-items:center;">${kuIcone(c.id)}</span>
       <span style="min-width:60px; display:inline-flex; align-items:center;">${kuSignoHtml(c.signo)}</span>
       <span class="texto-apagado" style="flex:1; min-width:160px;">${papeis}</span>
       <span class="texto-apagado" style="min-width:120px;">${dig}</span>
-      <span style="min-width:24px; text-align:right; color:var(--terracota);">${c.pontos}</span>
+      <span style="min-width:24px; text-align:right; color:var(--terracota);">${c.sobRaios ? '—' : c.pontos}</span>
     </div>`;
 }
 
