@@ -456,8 +456,10 @@ function calcularSubperiodosL4(l3SignIdx, l3Start, l3End) {
   return subperiodos;
 }
 
+// Eros e Necessidade de Valens: sempre podem ser escolhidos na Liberação (o liga/desliga da mandala só mostra ou esconde o ponto; os herméticos não têm nada a ver com eles)
+function loteDisponivelLiberacao(k) { return (k === 'venus' || k === 'mercury') ? lotesLiberadoNoPlano(k) : loteLiberadoNaRoda(k); }
 function renderLiberacaoUI() {
-  if (!loteLiberadoNaRoda(selectedZRPhase) || !['fortune','spirit','venus','mercury'].includes(selectedZRPhase)) selectedZRPhase = 'fortune'; // só lote que está na mandala (a Fortuna sempre está)
+  if (!loteDisponivelLiberacao(selectedZRPhase) || !['fortune','spirit','venus','mercury'].includes(selectedZRPhase)) selectedZRPhase = 'fortune'; // só lote que está na mandala (a Fortuna sempre está)
   const container = document.getElementById("mandala-container");
   if (!container || !currentCalculatedData) return;
 
@@ -624,7 +626,7 @@ function renderLiberacaoUI() {
   const horaH = String(currentMoment.getHours()).padStart(2, '0');
   const minH = String(currentMoment.getMinutes()).padStart(2, '0');
 
-  const loteMenuRowsHTML = lotesInfo.filter(l => loteLiberadoNaRoda(l.key)).map(l => {
+  const loteMenuRowsHTML = lotesInfo.filter(l => loteDisponivelLiberacao(l.key)).map(l => {
     const label = loteLabelsZR[l.key] || l.key;
     return `<div onclick="alternarLoteLiberacao('${l.key}')" title="${escapeHtml(label)}" style="padding: 4px 0; cursor: pointer; display: flex; justify-content: center; color: var(--azul-egipcio-escuro);">${getLotIconSVG(l.key)}</div>`;
   }).join('');
