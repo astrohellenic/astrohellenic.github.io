@@ -916,7 +916,7 @@ function desenharMenuLotesMandala() {
   const linha = (item) => {
     const lib = loteMenuLiberado(item);
     return `<label style="display: flex; align-items: center; gap: 8px; padding: 5px 4px; cursor: ${lib ? 'pointer' : 'default'}; opacity: ${lib ? 1 : .5};" ${lib ? '' : 'title="Plano Essencial ou Pro"'}>
-      <input type="checkbox" ${loteMenuLigado(item) ? 'checked' : ''} ${lib ? '' : 'disabled'} onchange="alternarLoteMenuMandala('${item.tipo}','${item.key}')">
+      <input type="checkbox" data-tipo="${item.tipo}" data-key="${item.key}" ${loteMenuLigado(item) ? 'checked' : ''} ${lib ? '' : 'disabled'} onchange="alternarLoteMenuMandala('${item.tipo}','${item.key}')">
       <span class="texto-apagado" style="font-size: 12px; opacity: 1;">${item.nome}</span></label>`;
   };
   const grupos = lotesMenuGrupos();
@@ -924,7 +924,7 @@ function desenharMenuLotesMandala() {
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 8px;"><span class="rotulo">Lotes na mandala</span><button type="button" style="${linkTxt}" onclick="limparLotesMandala()">Limpar tudo</button></div>
     <label style="display: flex; align-items: center; gap: 8px; padding: 5px 4px; opacity: .6;"><input type="checkbox" checked disabled><span class="texto-apagado" style="font-size: 12px; opacity: 1;">${ROTULOS_LOTE_CASA1.fortune} (fixo)</span></label>
     ${grupos.map((g, i) => `<div style="border-top: var(--contorno-fino) solid var(--azul-egipcio-claro); margin-top: 6px; padding-top: 6px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 2px;"><span class="rotulo">${g.nome}</span><button type="button" style="${linkTxt}" onclick="alternarGrupoLotesMandala(${i})">${g.itens.filter(loteMenuLiberado).every(loteMenuLigado) ? 'desligar grupo' : 'ligar grupo'}</button></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 2px;"><span class="rotulo">${g.nome}</span><button type="button" data-grupo="${i}" style="${linkTxt}" onclick="alternarGrupoLotesMandala(${i})">${g.itens.filter(loteMenuLiberado).every(loteMenuLigado) ? 'desligar grupo' : 'ligar grupo'}</button></div>
       ${g.itens.map(linha).join('')}</div>`).join('')}`;
   menu.scrollTop = rol;
 }
@@ -939,7 +939,17 @@ function fecharMenuLotesMandala() { document.querySelectorAll('#menuLotesMandala
 function aplicarLotesMandala() {
   if (typeof normalizarLoteCasa1 === 'function') normalizarLoteCasa1();
   renderMandala();
-  desenharMenuLotesMandala(); // o menu fica aberto: só atualiza as caixinhas
+  atualizarCaixinhasMenuLotes(); // o menu fica aberto: só atualiza as caixinhas, SEM redesenhar o menu (redesenhar com o dedo em cima bagunçava o toque no iPad)
+}
+function atualizarCaixinhasMenuLotes() {
+  const menu = document.getElementById('menuLotesMandala');
+  if (!menu) return;
+  menu.querySelectorAll('input[type="checkbox"][data-key]').forEach(inp => { inp.checked = loteMenuLigado({ tipo: inp.dataset.tipo, key: inp.dataset.key }); });
+  const grupos = lotesMenuGrupos();
+  menu.querySelectorAll('button[data-grupo]').forEach(b => {
+    const g = grupos[+b.dataset.grupo];
+    if (g) b.textContent = g.itens.filter(loteMenuLiberado).every(loteMenuLigado) ? 'desligar grupo' : 'ligar grupo';
+  });
 }
 function ligarLoteMenuMandala(item, ligado) {
   if (item.tipo === 'hermetico') guardarLoteMandalaAparelho(item.key, ligado);
