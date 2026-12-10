@@ -434,9 +434,8 @@ function desenharRodaSVG(o) {
 
   /* 5. Adiciona os 7 Lotes */
   const lotesNaRoda = lotesMandalaAtual();
-  const valensNaFerr = !!(ferr && ferr.lotesValens); // Liberação: Eros e Necessidade de Valens fazem parte da roda dela; na mandala principal são extras com liga/desliga próprio
-  const lotesDesenhados = valensNaFerr ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes;
-  lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay).filter(l => !(valensNaFerr && (l.key === 'extra:eros' || l.key === 'extra:necessidadeValens')))); // os extras que o astrólogo ligou no botão de lotes: em TODAS as mandalas
+  const lotesDesenhados = lotes; // Eros e Necessidade de Valens são extras com liga/desliga próprio, em TODAS as mandalas (inclusive a Liberação)
+  lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay)); // os extras que o astrólogo ligou no botão de lotes: em TODAS as mandalas
   lotesDesenhados.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
     outerRingItems.push({
       selo: lot.selo,
