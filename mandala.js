@@ -316,19 +316,23 @@ function aplicarDesvioLateralLotes(items, distMinimaGraus = 6) {
   const lotes = items.filter(it => it.type === 'lot').sort((a, b) => a.aScreen - b.aScreen);
   if (lotes.length === 0) return;
   lotes.forEach(it => it.aShift = it.aScreen);
-
-  for (let pass = 0; pass < 12; pass++) {
-    for (let i = 0; i < lotes.length - 1; i++) {
-      const atual = lotes[i];
-      const proximo = lotes[i + 1];
-      const diff = proximo.aShift - atual.aShift;
-      if (diff < distMinimaGraus) {
-        const overlap = (distMinimaGraus - diff) / 2;
-        atual.aShift -= overlap;
-        proximo.aShift += overlap;
+  const n = lotes.length;
+  if (n < 2 || distMinimaGraus * n >= 360) return;
+  // circular (o último encosta no primeiro, passando pelo 0°) e repete até ninguém ficar em cima de ninguém
+  for (let pass = 0; pass < 400; pass++) {
+    let mexeu = false;
+    for (let i = 0; i < n; i++) {
+      const atual = lotes[i], proximo = lotes[(i + 1) % n];
+      let diff = proximo.aShift - atual.aShift;
+      if (i === n - 1) diff += 360;
+      if (diff < distMinimaGraus - 0.01) {
+        const o = (distMinimaGraus - diff) / 2;
+        atual.aShift -= o; proximo.aShift += o; mexeu = true;
       }
     }
+    if (!mexeu) break;
   }
+  lotes.forEach(it => { it.aShift = ((it.aShift % 360) + 360) % 360; });
 }
 
 function selecionarRegistro(index) {
