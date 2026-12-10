@@ -871,8 +871,8 @@ function injetarBotaoRelatorioNaBarraSuperior() {
 }
 
 /* MENU DE LOTES DA MANDALA — lista de TODOS os lotes da Calculadora de Lotes, com caixinha. Marcar liga o lote na roda na hora; desmarcar tira.
-   Os sete herméticos (e Eros/Necessidade de Valens, que andam junto com Eros e Necessidade) usam os mesmos liga/desliga de Configurações → Aparência
-   (lotesMandalaAtual); os demais ficam em astro_lotes_mandala_extras (lotesExtrasMandalaAtual). Tudo escolha do APARELHO (roda.js). A Fortuna é fixa.
+   Os sete herméticos usam os liga/desliga de Configurações → Aparência
+   (lotesMandalaAtual); Eros e Necessidade de Valens e os demais ficam em astro_lotes_mandala_extras (lotesExtrasMandalaAtual). Tudo escolha do APARELHO (roda.js). A Fortuna é fixa.
    O cálculo dos extras é o da Calculadora de Lotes (roda.js: lotesExtrasDisponiveis) — não há cópia. A Casa 1 continua girando só por Ascendente e Fortuna. */
 const LOTES_EXTRAS_GRUPOS = [
   { nome: 'Casamento', chaves: ['casamentoDorHomem', 'casamentoDorMulher', 'casamentoValens'] },
@@ -890,8 +890,12 @@ function lotesMenuGrupos() {
     const itens = g.chaves.filter(k => porChave[k]).map(k => { usadas.add(k); return { tipo: 'extra', key: k, nome: porChave[k].nome }; });
     if (itens.length) grupos.push({ nome: g.nome, itens });
   });
-  const outros = extras.filter(l => !usadas.has(l.key) && !l.custom).map(l => ({ tipo: 'extra', key: l.key, nome: l.nome }));
-  if (outros.length) grupos.push({ nome: 'Outros', itens: outros });
+  // Valens: Eros, Necessidade e Base primeiro, depois os outros lotes da Antologia
+  const ordemValens = ['eros', 'necessidadeValens', 'base'];
+  ordemValens.forEach(k => { if (porChave[k]) usadas.add(k); });
+  const valens = ordemValens.filter(k => porChave[k]).map(k => ({ tipo: 'extra', key: k, nome: porChave[k].nome }))
+    .concat(extras.filter(l => !usadas.has(l.key) && !l.custom).map(l => ({ tipo: 'extra', key: l.key, nome: l.nome })));
+  if (valens.length) grupos.push({ nome: 'Valens', itens: valens });
   const salvos = extras.filter(l => l.custom).map(l => ({ tipo: 'extra', key: l.key, nome: l.nome }));
   if (salvos.length) grupos.push({ nome: 'Calculadora livre', itens: salvos });
   return grupos;

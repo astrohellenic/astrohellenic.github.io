@@ -140,7 +140,7 @@ function guardarLotesExtrasMandalaAparelho(conjunto) {
 /* Todos os lotes extras que existem agora pro mapa em tela: [{ key, nome, abbrev, deg, custom }]. */
 function lotesExtrasDisponiveis(data, isDay) {
   if (typeof computeAllLotesPrecalculados !== 'function' || !data) return [];
-  const jaNaRoda = new Set(Object.keys(LOTE_CALC_PARA_MANDALA).concat(['necessidadeValens'])); // os que a roda já desenha, com seus próprios liga/desliga
+  const jaNaRoda = new Set(['fortuna', 'espirito', 'necessidade', 'coragem', 'vitoria', 'nemesis']); // os herméticos que a roda já desenha, com seus próprios liga/desliga; Eros e Necessidade de Valens são extras, com liga/desliga próprio
   const fixos = computeAllLotesPrecalculados(data, isDay).filter(l => !jaNaRoda.has(l.key)).map(l => ({ key: l.key, nome: l.nome, abbrev: l.abbrev, deg: l.deg }));
   const salvos = (typeof lotesCustomSalvos !== 'undefined' ? lotesCustomSalvos : []).map(c => ({ key: c.id, nome: c.nome, abbrev: String(c.nome || '').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || 'LOT', deg: c.deg, custom: true }));
   return fixos.concat(salvos);
@@ -434,8 +434,9 @@ function desenharRodaSVG(o) {
 
   /* 5. Adiciona os 7 Lotes */
   const lotesNaRoda = lotesMandalaAtual();
-  const lotesDesenhados = (!ferr || ferr.lotesValens) ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes; // mandala principal e Liberação: os sete herméticos + Eros e Necessidade de Valens
-  lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay)); // os extras que o astrólogo ligou no botão de lotes: em TODAS as mandalas
+  const valensNaFerr = !!(ferr && ferr.lotesValens); // Liberação: Eros e Necessidade de Valens fazem parte da roda dela; na mandala principal são extras com liga/desliga próprio
+  const lotesDesenhados = valensNaFerr ? lotes.concat(calculateValensLots(ascAbs, isDay, pObj)) : lotes;
+  lotesDesenhados.push(...lotesExtrasParaDesenhar(data, isDay).filter(l => !(valensNaFerr && (l.key === 'extra:eros' || l.key === 'extra:necessidadeValens')))); // os extras que o astrólogo ligou no botão de lotes: em TODAS as mandalas
   lotesDesenhados.filter(lot => lotesNaRoda[lot.type] !== false).forEach(lot => { // a Fortuna sempre; os outros conforme a escolha do aparelho
     outerRingItems.push({
       selo: lot.selo,
