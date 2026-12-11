@@ -31,6 +31,9 @@ const CONFIG_SECOES = [
     descricao: 'Os dias e horários que você atende e quais pastas de clientes entram no agendamento.',
     html: () => '<div id="cfgAgendaConteudo" class="cfg-grid"><div class="cfg-carregando">Carregando...</div></div>',
     depois: () => carregarConfiguracoesAgenda() },
+  { id: 'plano', titulo: 'Plano e Assinatura', icone: 'seguranca',
+    descricao: 'Seu plano atual e a assinatura mensal do Essencial e do Pro.',
+    html: () => htmlCfgPlano() },
   { id: 'seguranca', titulo: 'Segurança e Conta', icone: 'seguranca',
     descricao: 'Sua conta, a senha e a sessão neste aparelho.',
     html: () => htmlCfgSeguranca(), depois: () => carregarEmailContaConfiguracoes() }
@@ -1546,3 +1549,54 @@ async function fazerLogout() {
     location.reload();
   }
 }
+
+
+/* PLANO E ASSINATURA — cobrança mensal pelo Asaas. A função do Supabase (supabase/functions/asaas) cria a assinatura e devolve o
+   link de pagamento; quando o Asaas avisa que pagou, ela mesma muda perfis.nivel. Aqui só se mostra o plano e se pede o link. */
+const PLANOS_ASSINATURA = [
+  { id: 'essencial', nome: 'Essencial', valor: 'R$ 23', itens: 'Temas Céu, Sulfite, Claro e Escuro, ícones esféricos, cor dos níveis, até 10 mapas, todos os lotes na mandala.' },
+  { id: 'pro', nome: 'Pro', valor: 'R$ 57', itens: 'Tudo do Essencial, sem limite de mapas.' }
+];
+const NOMES_NIVEL = { basico: 'Básico', essencial: 'Essencial', pro: 'Pro', admin: 'Administrador' };
+function htmlCfgPlano() {
+  const atual = window.nivelPlano || 'basico';
+  const cartoes = PLANOS_ASSINATURA.map(p => `
+      <div class="cfg-card">
+        <h4 class="cfg-card-titulo">${p.nome} — ${p.valor} por mês</h4>
+        <p class="cfg-card-desc">${p.itens}</p>
+        <div class="cfg-acoes">
+          ${atual === p.id ? '<span class="cfg-card-desc">Seu plano atual</span>' : `<button type="button" class="cfg-btn cfg-btn-primario" onclick="assinarPlano('${p.id}')">Assinar ${p.nome}</button>`}
+        </div>
+      </div>`).join('');
+  return `
+    <div class="cfg-grid">
+      <div class="cfg-card">
+        <h4 class="cfg-card-titulo">Seu plano: ${NOMES_NIVEL[atual] || atual}</h4>
+        <p class="cfg-card-desc">O Básico é gratuito (2 mapas). Depois de pagar, o plano muda sozinho; se a mensalidade atrasar ou for cancelada, volta para o Básico.</p>
+        <label class="cfg-card-desc" for="cfgCpfAssinatura">CPF ou CNPJ para a cobrança</label>
+        <input type="text" id="cfgCpfAssinatura" class="modal-input" inputmode="numeric" autocomplete="off">
+        <div id="cfgPlanoErro" class="cfg-card-desc" style="color: var(--terracota);"></div>
+      </div>
+      ${cartoes}
+    </div>`;
+}
+async function assinarPlano(plano) {
+  const erro = document.getElementById('cfgPlanoErro');
+  const cpf = (document.getElementById('cfgCpfAssinatura') || {}).value || '';
+  if (erro) erro.textContent = '';
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) throw new Error('Entre na sua conta para assinar.');
+    const r = await fetch(SUPABASE_URL + '/functions/v1/asaas?acao=assinar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
+      body: JSON.stringify({ plano, cpf })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error(j.erro || ('Não foi possível criar a assinatura (' + r.status + ').'));
+    window.location.href = j.url;
+  } catch (e) {
+    if (erro) erro.textContent = e.message;
+  }
+}
+window.assinarPlano = assinarPlano;
