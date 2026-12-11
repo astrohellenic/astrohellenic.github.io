@@ -377,9 +377,10 @@ function montarSVGPainelPrincipal(listaElementos) {
 function lotesExtrasTabela(data, pObj, ascAbs) {
   if (typeof computeAllLotesPrecalculados !== 'function') return [];
   const isDay = ((pObj.Sun.abs - ascAbs + 360) % 360) >= 180; // mesma seita automática da Calculadora de Lotes
-  const jaNaTabela = new Set(['fortuna', 'espirito', 'necessidade', 'coragem', 'vitoria', 'nemesis']);
-  const lista = computeAllLotesPrecalculados(data, isDay).filter(l => !jaNaTabela.has(l.key)).map(l => ({ key: l.key, nome: l.nome, abbrev: l.abbrev, deg: l.deg }));
-  (typeof lotesCustomSalvos !== 'undefined' ? lotesCustomSalvos : []).forEach(c => {
+  const jaNaTabela = new Set(['fortuna', 'espirito', 'eros', 'necessidade', 'coragem', 'vitoria', 'nemesis']); // os 7 já têm linha própria
+  const sel = (typeof lotesSelecionadosRelatorio !== 'undefined') ? lotesSelecionadosRelatorio : new Set();
+  const lista = computeAllLotesPrecalculados(data, isDay).filter(l => !jaNaTabela.has(l.key) && sel.has(l.key)).map(l => ({ key: l.key, nome: l.nome, abbrev: l.abbrev, deg: l.deg }));
+  (typeof lotesCustomSalvos !== 'undefined' ? lotesCustomSalvos : []).filter(c => sel.has(c.id)).forEach(c => {
     lista.push({ key: c.id, nome: c.nome, abbrev: String(c.nome || '').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || 'LOT', deg: c.deg });
   });
   return lista.map(l => ({ type: 'item', key: 'extra:' + l.key, abs: l.deg, extra: { nome: l.nome, abbrev: l.abbrev } }));
@@ -421,6 +422,7 @@ function renderPainelTecnico(data, containerId) {
     const vicAbs = buscarLoteDeg('jupiter');
     const nemAbs = buscarLoteDeg('saturn');
 
+    const LOTE_TABELA_PARA_CALC = { fortune: 'fortuna', spirit: 'espirito', venus: 'eros', mercury: 'necessidade', mars: 'coragem', jupiter: 'vitoria', saturn: 'nemesis' };
     const listaElementos = [
       { type: 'planet', pId: 'Sun', abs: pObj.Sun.abs, retro: false, lat: pObj.Sun.lat },
       { type: 'planet', pId: 'Moon', abs: pObj.Moon.abs, retro: false, lat: pObj.Moon.lat },
@@ -432,6 +434,10 @@ function renderPainelTecnico(data, containerId) {
       { type: 'item', key: 'Nodo Norte', abs: nodeAbs },
       { type: 'item', key: 'Nodo Sul', abs: (nodeAbs + 180) % 360 },
       { type: 'item', key: 'Sizígia', abs: syzAbs },
+      { type: 'item', key: 'ASC', abs: ascAbs },
+      { type: 'item', key: 'DSC', abs: (ascAbs + 180) % 360 },
+      { type: 'item', key: 'MC', abs: mcAbs },
+      { type: 'item', key: 'IC', abs: (mcAbs + 180) % 360 },
       { type: 'item', key: 'fortune', abs: fortAbs },
       { type: 'item', key: 'spirit', abs: spirAbs },
       { type: 'item', key: 'venus', abs: erosAbs },
@@ -439,12 +445,15 @@ function renderPainelTecnico(data, containerId) {
       { type: 'item', key: 'mars', abs: courAbs },
       { type: 'item', key: 'jupiter', abs: vicAbs },
       { type: 'item', key: 'saturn', abs: nemAbs },
-      ...lotesExtrasTabela(data, pObj, ascAbs),
-      { type: 'item', key: 'ASC', abs: ascAbs },
-      { type: 'item', key: 'DSC', abs: (ascAbs + 180) % 360 },
-      { type: 'item', key: 'MC', abs: mcAbs },
-      { type: 'item', key: 'IC', abs: (mcAbs + 180) % 360 }
+      ...lotesExtrasTabela(data, pObj, ascAbs)
     ];
+
+    // só os lotes SELECIONADOS na Calculadora de Lotes aparecem (os 7 da mandala e os outros)
+    const selecionadosLotes = (typeof lotesSelecionadosRelatorio !== 'undefined') ? lotesSelecionadosRelatorio : new Set();
+    for (let i = listaElementos.length - 1; i >= 0; i--) {
+      const el = listaElementos[i];
+      if (el.type === 'item' && LOTE_TABELA_PARA_CALC[el.key] && !selecionadosLotes.has(LOTE_TABELA_PARA_CALC[el.key])) listaElementos.splice(i, 1);
+    }
 
     const btnSalvar = `<button type="button" onclick="salvarPainelTecnicoNaGaleria()" title="Salvar o Painel Técnico como imagem na galeria (com título e cabeçalho)" class="botao-icone">
           <svg class="icone" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="44" rx="4"/><circle cx="21" cy="25" r="5"/><path d="M6,46 L22,32 L34,43 L44,34 L58,47"/></svg>
