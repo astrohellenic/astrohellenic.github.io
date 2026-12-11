@@ -372,18 +372,14 @@ function montarSVGPainelPrincipal(listaElementos) {
 }
 
 /* Os OUTROS lotes da Calculadora de Lotes (Casamento, Filhos, Pai, Mãe, Dívida, Base, Roubo, Engano, Exaltação, Inimigos, Eros e Necessidade de
-   Valens... e os salvos da Calculadora Livre) entram na tabela depois dos sete da mandala. O cálculo mora SÓ em lotes-calculadora.js
-   (computeAllLotesPrecalculados); aqui não há cópia. Os que já estão na tabela com ícone próprio ficam de fora (mesma lista de roda.js). */
+   Valens... e os salvos da Calculadora Livre) entram na tabela depois dos sete da mandala, SÓ os que estão ligados no botão de lotes da mandala
+   (a mesma escolha do aparelho que a mandala usa: lotesExtrasMandalaAtual, roda.js). O cálculo mora SÓ em lotes-calculadora.js. */
 function lotesExtrasTabela(data, pObj, ascAbs) {
-  if (typeof computeAllLotesPrecalculados !== 'function') return [];
+  if (typeof lotesExtrasDisponiveis !== 'function' || typeof lotesExtrasMandalaAtual !== 'function') return [];
+  if (typeof lotesLiberadoNoPlano === 'function' && !lotesLiberadoNoPlano('extra')) return []; // plano Básico: só Fortuna e Espírito
   const isDay = ((pObj.Sun.abs - ascAbs + 360) % 360) >= 180; // mesma seita automática da Calculadora de Lotes
-  const jaNaTabela = new Set(['fortuna', 'espirito', 'eros', 'necessidade', 'coragem', 'vitoria', 'nemesis']); // os 7 já têm linha própria
-  const sel = (typeof lotesSelecionadosRelatorio !== 'undefined') ? lotesSelecionadosRelatorio : new Set();
-  const lista = computeAllLotesPrecalculados(data, isDay).filter(l => !jaNaTabela.has(l.key) && sel.has(l.key)).map(l => ({ key: l.key, nome: l.nome, abbrev: l.abbrev, deg: l.deg }));
-  (typeof lotesCustomSalvos !== 'undefined' ? lotesCustomSalvos : []).filter(c => sel.has(c.id)).forEach(c => {
-    lista.push({ key: c.id, nome: c.nome, abbrev: String(c.nome || '').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || 'LOT', deg: c.deg });
-  });
-  return lista.map(l => ({ type: 'item', key: 'extra:' + l.key, abs: l.deg, extra: { nome: l.nome, abbrev: l.abbrev } }));
+  const ligados = lotesExtrasMandalaAtual();
+  return lotesExtrasDisponiveis(data, isDay).filter(l => ligados.has(l.key)).map(l => ({ type: 'item', key: 'extra:' + l.key, abs: l.deg, extra: { nome: l.nome, abbrev: l.abbrev } }));
 }
 
 function renderPainelTecnico(data, containerId) {
@@ -422,7 +418,6 @@ function renderPainelTecnico(data, containerId) {
     const vicAbs = buscarLoteDeg('jupiter');
     const nemAbs = buscarLoteDeg('saturn');
 
-    const LOTE_TABELA_PARA_CALC = { fortune: 'fortuna', spirit: 'espirito', venus: 'eros', mercury: 'necessidade', mars: 'coragem', jupiter: 'vitoria', saturn: 'nemesis' };
     const listaElementos = [
       { type: 'planet', pId: 'Sun', abs: pObj.Sun.abs, retro: false, lat: pObj.Sun.lat },
       { type: 'planet', pId: 'Moon', abs: pObj.Moon.abs, retro: false, lat: pObj.Moon.lat },
@@ -448,11 +443,11 @@ function renderPainelTecnico(data, containerId) {
       ...lotesExtrasTabela(data, pObj, ascAbs)
     ];
 
-    // só os lotes SELECIONADOS na Calculadora de Lotes aparecem (os 7 da mandala e os outros)
-    const selecionadosLotes = (typeof lotesSelecionadosRelatorio !== 'undefined') ? lotesSelecionadosRelatorio : new Set();
+    // só os lotes LIGADOS no botão de lotes da mandala aparecem (os mesmos da mandala; desligado = fora da tabela)
+    const ligadosMandala = (typeof lotesMandalaAtual === 'function') ? lotesMandalaAtual() : {};
     for (let i = listaElementos.length - 1; i >= 0; i--) {
       const el = listaElementos[i];
-      if (el.type === 'item' && LOTE_TABELA_PARA_CALC[el.key] && !selecionadosLotes.has(LOTE_TABELA_PARA_CALC[el.key])) listaElementos.splice(i, 1);
+      if (el.type === 'item' && el.key in ligadosMandala && !ligadosMandala[el.key]) listaElementos.splice(i, 1);
     }
 
     const btnSalvar = `<button type="button" onclick="salvarPainelTecnicoNaGaleria()" title="Salvar o Painel Técnico como imagem na galeria (com título e cabeçalho)" class="botao-icone">
