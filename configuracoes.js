@@ -1587,7 +1587,7 @@ async function assinarPlano(plano) {
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) throw new Error('Entre na sua conta para assinar.');
-    const r = await fetch(SUPABASE_URL + '/functions/v1/asaas?acao=assinar', {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/dynamic-task?acao=assinar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
       body: JSON.stringify({ plano, cpf })
