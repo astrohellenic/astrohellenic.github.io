@@ -173,6 +173,7 @@ function extrairTamanhoIconeSVG(fragmentoSVG) {
    tinha ficado desatualizado e continuava mostrando o símbolo cru). */
 function getIconePontoTabelaSVG(el) {
   if (el.type === 'planet') return getPlanet3DSVG(el.pId);
+  if (el.extra && typeof getLoteAbbrevIconSVG === 'function') return getLoteAbbrevIconSVG(el.extra.abbrev, 24); // lote da Calculadora de Lotes: selo com a sigla
   return getItemSVG(el.key);
 }
 
@@ -218,7 +219,7 @@ function montarSVGPainelPrincipal(listaElementos) {
     // Fase em relação ao Sol (fases.js): lado, quarto de Ptolomeu e sob os raios/combusto; só os planetas, sem o Sol
     const fasePlaneta = (el.type === 'planet' && el.pId !== 'Sun' && typeof faseDoPlaneta === 'function' && solAbs !== undefined) ? fasesLinhas(faseDoPlaneta(el.pId, absDeg, solAbs, el.retro, el.vel)) : [];
     const iconeSVG = getIconePontoTabelaSVG(el);
-    const pointName = el.type === 'planet' ? (NOMES_PONTOS_TABELA[el.pId] || el.pId) : (NOMES_PONTOS_TABELA[el.key] || el.key);
+    const pointName = el.type === 'planet' ? (NOMES_PONTOS_TABELA[el.pId] || el.pId) : (el.extra ? el.extra.nome : (NOMES_PONTOS_TABELA[el.key] || el.key));
     const signoSVG = getSignSVG(Math.floor(absDeg / 30), 18);
     const grauBase = formatDegMinTabela(absDeg);
     const temRetro = Boolean(el.retro);
@@ -370,6 +371,20 @@ function montarSVGPainelPrincipal(listaElementos) {
   return svg;
 }
 
+/* Os OUTROS lotes da Calculadora de Lotes (Casamento, Filhos, Pai, Mãe, Dívida, Base, Roubo, Engano, Exaltação, Inimigos, Eros e Necessidade de
+   Valens... e os salvos da Calculadora Livre) entram na tabela depois dos sete da mandala. O cálculo mora SÓ em lotes-calculadora.js
+   (computeAllLotesPrecalculados); aqui não há cópia. Os que já estão na tabela com ícone próprio ficam de fora (mesma lista de roda.js). */
+function lotesExtrasTabela(data, pObj, ascAbs) {
+  if (typeof computeAllLotesPrecalculados !== 'function') return [];
+  const isDay = ((pObj.Sun.abs - ascAbs + 360) % 360) >= 180; // mesma seita automática da Calculadora de Lotes
+  const jaNaTabela = new Set(['fortuna', 'espirito', 'necessidade', 'coragem', 'vitoria', 'nemesis']);
+  const lista = computeAllLotesPrecalculados(data, isDay).filter(l => !jaNaTabela.has(l.key)).map(l => ({ key: l.key, nome: l.nome, abbrev: l.abbrev, deg: l.deg }));
+  (typeof lotesCustomSalvos !== 'undefined' ? lotesCustomSalvos : []).forEach(c => {
+    lista.push({ key: c.id, nome: c.nome, abbrev: String(c.nome || '').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || 'LOT', deg: c.deg });
+  });
+  return lista.map(l => ({ type: 'item', key: 'extra:' + l.key, abs: l.deg, extra: { nome: l.nome, abbrev: l.abbrev } }));
+}
+
 function renderPainelTecnico(data, containerId) {
   try {
     const container = document.getElementById(containerId);
@@ -424,6 +439,7 @@ function renderPainelTecnico(data, containerId) {
       { type: 'item', key: 'mars', abs: courAbs },
       { type: 'item', key: 'jupiter', abs: vicAbs },
       { type: 'item', key: 'saturn', abs: nemAbs },
+      ...lotesExtrasTabela(data, pObj, ascAbs),
       { type: 'item', key: 'ASC', abs: ascAbs },
       { type: 'item', key: 'DSC', abs: (ascAbs + 180) % 360 },
       { type: 'item', key: 'MC', abs: mcAbs },
