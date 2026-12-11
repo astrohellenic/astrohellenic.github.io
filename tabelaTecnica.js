@@ -85,6 +85,16 @@ function getAnguloCirculoSVG(label, tamanho = 24) {
   return `<svg width="${tamanho}" height="${tamanho}" viewBox="0 0 100 100" style="display: block; margin: 0 auto;"><g>${fundo}${frag}</g><text x="50" y="58" font-size="16" font-weight="900" fill="${ceu ? '#a03e25' : 'var(--aspect-conjuncao)'}" text-anchor="middle">${label}</text></svg>`;
 }
 
+/* Selo com a sigla do lote (mesmo desenho e cor de getLoteAbbrevIconSVG, lotes-calculadora.js), mas como <svg> de verdade: a tabela é um SVG só,
+   e aquela função devolve um <img>, que aqui não se posiciona nem aparece. */
+function getSeloLoteTabelaSVG(abbrev, tamanho = 24) {
+  const sulfite = window.temaMandala === 'sulfite';
+  const cor = paletaEpoca(document.documentElement.classList.contains('tema-escuro') && window.temaMandala !== 'ceu').azulEscuro;
+  const len = (abbrev || '').length;
+  const fontSize = (len <= 2 ? 10 : (len === 3 ? 8.3 : (len === 4 ? 7 : 6))) * (sulfite ? 1.2 : 1);
+  return `<svg width="${tamanho}" height="${tamanho}" viewBox="-12 -12 24 24"><circle cx="0" cy="0" r="10" fill="none" stroke="${cor}" stroke-width="1.8"/><text x="0" y="3" font-size="${fontSize}" font-weight="800" fill="${cor}" text-anchor="middle">${escapeHtml(abbrev || '')}</text></svg>`;
+}
+
 /* NOMES POR EXTENSO DE CADA PONTO, PARA A COLUNA "PONTO" DO PAINEL TÉCNICO */
 const NOMES_PONTOS_TABELA = {
   Sun: 'Sol', Moon: 'Lua', Mercury: 'Mercúrio', Venus: 'Vênus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno',
@@ -173,7 +183,7 @@ function extrairTamanhoIconeSVG(fragmentoSVG) {
    tinha ficado desatualizado e continuava mostrando o símbolo cru). */
 function getIconePontoTabelaSVG(el) {
   if (el.type === 'planet') return getPlanet3DSVG(el.pId);
-  if (el.extra && typeof getLoteAbbrevIconSVG === 'function') return getLoteAbbrevIconSVG(el.extra.abbrev, 24); // lote da Calculadora de Lotes: selo com a sigla
+  if (el.extra) return getSeloLoteTabelaSVG(el.extra.abbrev, 24); // lote da Calculadora de Lotes: selo com a sigla
   return getItemSVG(el.key);
 }
 
