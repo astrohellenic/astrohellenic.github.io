@@ -280,6 +280,25 @@ async function efExecutar() {
   }
 }
 
+/* põe em currentCalculatedData.estrelas as estrelas que marcam o mapa (a roda desenha o pontinho e o nome em TODAS as mandalas do mapa natal) */
+async function estrelasAtualizarMapa() {
+  if (typeof usuarioEhAdmin === 'function' && !usuarioEhAdmin()) return;
+  const dados = currentCalculatedData, ass = efAssinatura();
+  if (!dados || !ass) return;
+  let ativas = [];
+  try {
+    const res = await efResultadoDoMapa();
+    if (res.lista) ativas = res.lista.filter(r => r.entra).map(r => ({ nome: r.chave, lon: r.lon }));
+  } catch (err) { console.warn('Estrelas: não foi possível marcar na mandala', err); return; }
+  if (ass !== efAssinatura() || dados !== currentCalculatedData) return;   // outro mapa chegou enquanto calculava
+  const antes = JSON.stringify(dados.estrelas || []);
+  dados.estrelas = ativas;
+  if (antes === JSON.stringify(ativas)) return;
+  if (typeof descartarModulosGuardados === 'function') descartarModulosGuardados();
+  const mod = window.moduloTecnicoAtivo || 'mandala';
+  if ((mod === 'mandala' || mod === 'radix') && typeof renderMandala === 'function') renderMandala();
+}
+
 function iniciarModuloEstrelas() {
   const container = document.getElementById('mandala-container');
   if (!container) return;
@@ -297,4 +316,4 @@ function iniciarModuloEstrelas() {
   efUltimo = null;
   efExecutar();
 }
-if (typeof window !== 'undefined') Object.assign(window, { iniciarModuloEstrelas, efExecutar, efResultadoDoMapa });
+if (typeof window !== 'undefined') Object.assign(window, { estrelasAtualizarMapa, iniciarModuloEstrelas, efExecutar, efResultadoDoMapa });

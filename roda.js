@@ -335,6 +335,8 @@ function desenharRodaSVG(o) {
      ferramentas, que passam uma cópia dos dados dele). Mandala de outro mapa (revolução, trânsito...) não leva a marca. */
   const mesmoMapaNatal = (a, b) => !!(a && b && a.Ascendente && b.Ascendente && a.Sol && b.Sol && a.Ascendente.grau_absoluto === b.Ascendente.grau_absoluto && a.Sol.grau_absoluto === b.Sol.grau_absoluto);
   const kuriosId = (data && data.kurios) || (typeof currentCalculatedData !== 'undefined' && currentCalculatedData && currentCalculatedData.kurios && mesmoMapaNatal(data, currentCalculatedData) ? currentCalculatedData.kurios : null);
+  /* Estrelas fixas que marcam o mapa (estrelas-fixas.js): pontinho de luz (ou de tinta) com o nome embaixo, em TODAS as mandalas do mapa natal. */
+  const estrelasMarcadas = (data && data.estrelas) || (typeof currentCalculatedData !== 'undefined' && currentCalculatedData && currentCalculatedData.estrelas && mesmoMapaNatal(data, currentCalculatedData) ? currentCalculatedData.estrelas : []);
   const ascAbs = data.Ascendente.grau_absoluto;
   const mcAbs = data.MC ? data.MC.grau_absoluto : (ascAbs + 270) % 360;
   const nodeAbs = data.Nodo_Norte ? data.Nodo_Norte.grau_absoluto : 0;
@@ -1191,6 +1193,14 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
         ${kuriosId === item.id ? marcaKuriosSVG(item.rotDx, item.rotDy + 14, 20, corAzulEgipcioClaro(), tinta.halo) : ''}
       </g>`;
     });
+
+  estrelasMarcadas.forEach(est => {
+    const pE = polarToCart(cx, cy, pR, eclToScreenAngle(est.lon, house1RefAbs));
+    svg += `<g transform="translate(${pE.x.toFixed(1)}, ${pE.y.toFixed(1)})">
+      ${temaCeu ? `<circle r="7" fill="#fff6d8" opacity="0.28"/><circle r="3.4" fill="#fffbe9"/>` : `<circle r="3.4" fill="${tinta.inkForte}"/>`}
+      <text x="0" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${est.nome}</text>
+    </g>`;
+  });
 
   /* COROAS sobre o regente de cada signo destacado (Profecção: uma; Liberação: uma por regente, com o número dos níveis em cima). */
   if (destaques) (destaques.coroas || []).forEach(c => {
