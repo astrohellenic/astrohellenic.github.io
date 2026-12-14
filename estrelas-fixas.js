@@ -258,7 +258,7 @@ function efMontarResultado(res) {
   const ativas = res.lista.filter(r => r.entra);
   return `
     <h3 class="titulo-secao">Neste mapa</h3>
-    <p style="margin:0 0 10px; font-size:13px; color:var(--preto-tinta);">Segundo o Anônimo, a estrela conta quando o grau do zodíaco que nasce, culmina ou se põe junto com ela é o de um ângulo do mapa, ou quando a Lua está no mesmo grau dela. Não é o grau exato da estrela no zodíaco.</p>
+    <p style="margin:0 0 10px; font-size:13px; color:var(--terracota);">Segundo o Anônimo, a estrela conta quando o grau do zodíaco que nasce, culmina ou se põe junto com ela é o de um ângulo do mapa, ou quando a Lua está no mesmo grau dela. Não é o grau exato da estrela no zodíaco.</p>
     <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${ativas.length ? ativas.map(efMontarEstrela).join('') : '<div class="cartao texto-apagado" style="padding:12px 14px; font-size:13px;">Nenhuma estrela marca este mapa.</div>'}</div>
     <h3 class="titulo-secao">As estrelas do Anônimo</h3>
     <div class="grade-linhas" style="${topo}">${efMontarLista()}</div>`;
