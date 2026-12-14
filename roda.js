@@ -472,11 +472,25 @@ function desenharRodaSVG(o) {
   // Estrelas fixas ficam por FORA da roda (não estão na eclíptica): o canvas cresce só quando há estrela marcada.
   const PX_LAT_ESTRELA = 5; // px por grau de latitude eclíptica: a distância da estrela à roda é relativa à distância dela à eclíptica
   // Fica sempre fora da roda, mas DENTRO do espaço que a mandala já tem: a estrela nunca aumenta a tela nem encolhe o desenho.
-  const raioEstrelaDe = est => {
-    const borda = inv ? bordaFora : (estiloRoda.raioDestaque || 498);
-    const limite = Math.min(cx, cy) - 40;
-    return Math.min(borda + 30 + Math.abs(est.lat || 0) * PX_LAT_ESTRELA, Math.max(limite, borda + 14));
+  const raioEstrelaDe = est => (inv ? bordaFora : (estiloRoda.raioDestaque || 498)) + 14 + Math.min(Math.abs(est.lat || 0) * PX_LAT_ESTRELA, 50);
+  // Ângulo da estrela na tela: pela altura dela no céu ao nascer (sem altura, no grau dela).
+  const angEstrelaDe = est => {
+    let ang = eclToScreenAngle(est.lon, house1RefAbs);
+    if (typeof est.alt === 'number') {
+      const aRef = (eclToScreenAngle(ascAbs, house1RefAbs) + (est.oeste ? 180 : 0)) % 360;
+      const aAlvo = eclToScreenAngle(est.alt >= 0 ? mcAbs : (mcAbs + 180) % 360, house1RefAbs);
+      const dif = (((aAlvo - aRef + 540) % 360) - 180);
+      ang = (aRef + dif * Math.min(1, Math.abs(est.alt) / 90) + 360) % 360;
+    }
+    return ang;
   };
+  const largNomeEstrela = est => Math.max(est.nome.length * 11.5, 70) + 14;
+  // O nome fica ao lado da estrela, para fora da roda: a tela cresce só o que o nome precisa para caber desse lado.
+  let metadeLarguraEstrela = 0;
+  estrelasMarcadas.forEach(est => {
+    const r = (estiloRoda.raioDestaque || 498) + 14 + Math.min(Math.abs(est.lat || 0) * PX_LAT_ESTRELA, 50), p = polarToCart(0, 0, r, angEstrelaDe(est));
+    if (Math.abs(p.x) / r > 0.35) metadeLarguraEstrela = Math.max(metadeLarguraEstrela, Math.abs(p.x) + 12 + largNomeEstrela(est) + 10);
+  });
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
   /* Rotação do céu/espaço junto com o botão "casa 1" (ASC ou um lote): o
@@ -503,7 +517,7 @@ function desenharRodaSVG(o) {
      varia de tamanho por mapa) pode passar dos 480px de raio e ser cortado
      nas laterais pelo próprio SVG, antes mesmo de chegar no navegador —
      nunca menor que 960 (largura original), só cresce quando precisa. */
-  const cx = ferr ? R_canvasFerr : Math.max(480, R_Ceu + margemVertical);
+  const cx = ferr ? R_canvasFerr : Math.max(480, R_Ceu + margemVertical, metadeLarguraEstrela);
   const width = cx * 2, height = ferr ? width : headerY + headerH + headerGapBottom;
   // Tema Céu: os anéis de termos (fora) e dodecatemória (dentro) ficam logo ABAIXO da faixa dos
   // signos (que começa no raio 282); os lotes ficam abaixo deles e a Terra no centro.
@@ -1206,24 +1220,8 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
   estrelasMarcadas.forEach(est => {
     const rBorda = estiloRoda.raioDestaque || 498;
     const raioEstrelaFora = raioEstrelaDe(est);
-    // A estrela fica no grau dela e a distância da roda vem da latitude (Swiss Ephemeris), como os planetas.
-    // Onde o cálculo a coloca: a altura dela no céu na hora do nascimento (0° = na linha do horizonte, 90° = no Meio do Céu, -90° = no Fundo do Céu),
-    // do lado do nascer ou do poente. Sem altura (só o grau, como na Lua), fica no grau dela.
-    let angEstrela = eclToScreenAngle(est.lon, house1RefAbs);
-    if (typeof est.alt === 'number') {
-      const aRef = (eclToScreenAngle(ascAbs, house1RefAbs) + (est.oeste ? 180 : 0)) % 360;
-      const aAlvo = eclToScreenAngle(est.alt >= 0 ? mcAbs : (mcAbs + 180) % 360, house1RefAbs);
-      const dif = (((aAlvo - aRef + 540) % 360) - 180);
-      angEstrela = (aRef + dif * Math.min(1, Math.abs(est.alt) / 90) + 360) % 360;
-    }
-    // O nome fica ao lado da estrela, para FORA da roda: se não couber na tela nesse lado, a estrela chega mais perto da roda (nunca o nome entra na roda).
-    const largNome = Math.max(est.nome.length * 11.5, 70) + 14;
-    let rEst = raioEstrelaFora, pE = polarToCart(cx, cy, rEst, angEstrela);
-    while (rEst > rBorda + 12 && (pE.x + largNome > cx * 2 - 6 || pE.x - largNome < 6)) {
-      const dxx = (pE.x - cx) / rEst;
-      if (dxx > 0.35 ? pE.x + largNome <= cx * 2 - 6 : dxx < -0.35 ? pE.x - largNome >= 6 : true) break;
-      rEst -= 4; pE = polarToCart(cx, cy, rEst, angEstrela);
-    }
+    const rEst = raioEstrelaFora;
+    const pE = polarToCart(cx, cy, rEst, angEstrelaDe(est));
     // O traço da estrela vai até a borda da roda, no grau dela, como o dos planetas.
     const pL = polarToCart(cx, cy, (inv ? aBordaDentro : R[estiloRoda.fioPlanetaDe]) || rBorda, eclToScreenAngle(est.lon, house1RefAbs)); // onde chega o fio dos planetas: a régua de graus do anel dos termos
     svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
