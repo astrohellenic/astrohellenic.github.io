@@ -231,14 +231,14 @@ function efTextoMarca(m) {
 
 function efMontarEstrela(r) {
   const info = EF_POR_CHAVE[r.chave];
-  const marcas = r.marcas.map(m => `<p style="margin:0 0 6px;">${escapeHtml(efTextoMarca(m))}</p>`).join('');
+  const marcas = r.marcas.map(m => `<p style="margin:0 0 6px; color:var(--preto-tinta);">${escapeHtml(efTextoMarca(m))}</p>`).join('');
   return `
     <div class="cartao" style="padding:12px 14px; font-size:13px;">
       <div style="font-weight:700; margin-bottom:2px;">${escapeHtml(efRotulo(r.chave))}</div>
-      <div class="texto-apagado" style="margin-bottom:8px;">${escapeHtml(efPosTexto(r.lon))} · ${escapeHtml(info.grupo.titulo)}</div>
+      <div style="margin-bottom:8px; color:var(--preto-tinta);">${escapeHtml(efPosTexto(r.lon))} · ${escapeHtml(info.grupo.titulo)}</div>
       ${marcas}
-      <p style="margin:6px 0 0;">${escapeHtml(info.grupo.texto[0])}</p>
-      ${info.extra ? `<p style="margin:6px 0 0;">${escapeHtml(info.extra)}</p>` : ''}
+      <p style="margin:6px 0 0; color:var(--preto-tinta);">${escapeHtml(info.grupo.texto[0])}</p>
+      ${info.extra ? `<p style="margin:6px 0 0; color:var(--preto-tinta);">${escapeHtml(info.extra)}</p>` : ''}
     </div>`;
 }
 
@@ -247,9 +247,9 @@ function efMontarLista() {
   return EF_GRUPOS.map(g => `
     <div class="cartao" style="padding:12px 14px; font-size:13px;">
       <div style="font-weight:700; margin-bottom:6px;">${escapeHtml(g.titulo)} (${g.estrelas.length} ${g.estrelas.length === 1 ? 'estrela' : 'estrelas'})</div>
-      <p class="texto-apagado" style="margin:0 0 6px;">${g.estrelas.map(([c]) => escapeHtml(efRotulo(c))).join(' · ')}</p>
-      <p style="margin:0 0 6px;">${escapeHtml(g.texto[0])}</p>
-      ${g.estrelas.filter(([c]) => g.extras[c]).map(([c]) => `<p style="margin:0 0 6px;"><span style="font-weight:700;">${escapeHtml(efRotulo(c))}:</span> ${escapeHtml(g.extras[c])}</p>`).join('')}
+      <p style="margin:0 0 6px; color:var(--preto-tinta);">${g.estrelas.map(([c]) => escapeHtml(efRotulo(c))).join(' · ')}</p>
+      <p style="margin:0 0 6px; color:var(--preto-tinta);">${escapeHtml(g.texto[0])}</p>
+      ${g.estrelas.filter(([c]) => g.extras[c]).map(([c]) => `<p style="margin:0 0 6px; color:var(--preto-tinta);"><span style="font-weight:700;">${escapeHtml(efRotulo(c))}:</span> ${escapeHtml(g.extras[c])}</p>`).join('')}
     </div>`).join('');
 }
 
@@ -258,6 +258,7 @@ function efMontarResultado(res) {
   const ativas = res.lista.filter(r => r.entra);
   return `
     <h3 class="titulo-secao">Neste mapa</h3>
+    <p style="margin:0 0 10px; font-size:13px; color:var(--preto-tinta);">Segundo o Anônimo, a estrela conta quando o grau do zodíaco que nasce, culmina ou se põe junto com ela é o de um ângulo do mapa, ou quando a Lua está no mesmo grau dela. Não é o grau exato da estrela no zodíaco.</p>
     <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${ativas.length ? ativas.map(efMontarEstrela).join('') : '<div class="cartao texto-apagado" style="padding:12px 14px; font-size:13px;">Nenhuma estrela marca este mapa.</div>'}</div>
     <h3 class="titulo-secao">As estrelas do Anônimo</h3>
     <div class="grade-linhas" style="${topo}">${efMontarLista()}</div>`;
