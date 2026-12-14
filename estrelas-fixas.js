@@ -54,6 +54,17 @@ function efGrausDaEstrela(lon, lat, latGeo, eps) {
   return { mc, asc, dsc };
 }
 
+/* onde a estrela está no céu na hora do nascimento: altura acima do horizonte (graus; negativa = abaixo) e se está do lado do poente (hora angular > 0) */
+function efAlturaDaEstrela(ms, latGeo, lonGeo, lon, lat, rz) {
+  const jd = ms / 86400000 + 2440587.5, nut = rz.rzNutacao(jd);
+  const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0);
+  const ramc = efNorm(gmst + nut.dpsi * Math.cos(nut.eps * EF_RAD) + lonGeo);
+  const { ra, dec } = efEquatorial(lon, lat, nut.eps);
+  const h = efNorm(ramc - ra), H = h * EF_RAD;
+  const alt = Math.asin(Math.sin(latGeo * EF_RAD) * Math.sin(dec * EF_RAD) + Math.cos(latGeo * EF_RAD) * Math.cos(dec * EF_RAD) * Math.cos(H)) / EF_RAD;
+  return { alt, oeste: h < 180 };
+}
+
 const efSigno = (lon) => Math.floor(efNorm(lon) / 30);
 const efMesmoGrau = (a, b) => a !== null && Math.floor(efNorm(a)) === Math.floor(efNorm(b));
 /* aspecto por signo, de quem olha: sextil (2 signos), quadratura (3), trígono (4), oposição (6) */
@@ -85,12 +96,13 @@ function efCalcular(e) {
       const asp = efAspectoPorSigno(e.lonLua, lon);
       if (asp) marcas.push({ tipo: 'luaOlha', aspecto: asp });
     }
-    return { chave, lon, lat, graus: g, marcas, entra: noAngulo || luaGrau };
+    const { alt, oeste } = efAlturaDaEstrela(e.ms, e.lat, e.lon, lon, lat, rz);
+    return { chave, lon, lat, graus: g, marcas, alt, oeste, entra: noAngulo || luaGrau };
   });
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { efCalcular, efGrausDaEstrela, efEquatorial, efAngulosDoRamc, efAspectoPorSigno, efSigno };
+  module.exports = { efCalcular, efGrausDaEstrela, efEquatorial, efAlturaDaEstrela, efAngulosDoRamc, efAspectoPorSigno, efSigno };
 }
 
 /* ---------------------------------------------------------------- TEXTOS ---------------------------------------------------------------- */
@@ -289,7 +301,7 @@ async function estrelasAtualizarMapa() {
   let ativas = [];
   try {
     const res = await efResultadoDoMapa();
-    if (res.lista) ativas = res.lista.filter(r => r.entra).map(r => ({ nome: r.chave, lon: r.lon }));
+    if (res.lista) ativas = res.lista.filter(r => r.entra).map(r => ({ nome: r.chave, lon: r.lon, lat: r.lat, alt: r.alt, oeste: r.oeste }));
   } catch (err) { console.warn('Estrelas: não foi possível marcar na mandala', err); return; }
   if (ass !== efAssinatura() || dados !== currentCalculatedData) return;   // outro mapa chegou enquanto calculava
   const antes = JSON.stringify(dados.estrelas || []);

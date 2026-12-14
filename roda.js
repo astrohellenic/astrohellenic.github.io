@@ -470,8 +470,9 @@ function desenharRodaSVG(o) {
   });
 
   // Estrelas fixas ficam por FORA da roda (não estão na eclíptica): o canvas cresce só quando há estrela marcada.
-  const raioEstrelaFora = (estiloRoda.raioDestaque || 498) + 20;
-  if (estrelasMarcadas.length) maxRaioItens = Math.max(maxRaioItens, raioEstrelaFora + 24);
+  const PX_LAT_ESTRELA = 5; // px por grau de latitude eclíptica: a distância da estrela à roda é relativa à distância dela à eclíptica
+  const raioEstrelaDe = est => (estiloRoda.raioDestaque || 498) + 45 + Math.abs(est.lat || 0) * PX_LAT_ESTRELA; // sempre fora da roda, em qualquer estilo
+  if (estrelasMarcadas.length) maxRaioItens = Math.max(maxRaioItens, Math.max(...estrelasMarcadas.map(raioEstrelaDe)) + 70);
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
   /* Rotação do céu/espaço junto com o botão "casa 1" (ASC ou um lote): o
@@ -917,12 +918,13 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
   }
 
 
-  const ascPt = polarToCart(cx, cy, (inv ? bordaFora : R_OuterLine), eclToScreenAngle(ascAbs, house1RefAbs));
-  const dscPt = polarToCart(cx, cy, (inv ? bordaFora : R_OuterLine), (eclToScreenAngle(ascAbs, house1RefAbs) + 180) % 360);
+  const rPontaEixo = inv ? bordaFora : (estiloRoda.raioDestaque || R_OuterLine); // os eixos vão até o fim do desenho, não param na eclíptica
+  const ascPt = polarToCart(cx, cy, rPontaEixo, eclToScreenAngle(ascAbs, house1RefAbs));
+  const dscPt = polarToCart(cx, cy, rPontaEixo, (eclToScreenAngle(ascAbs, house1RefAbs) + 180) % 360);
   svg += `<line x1="${ascPt.x}" y1="${ascPt.y}" x2="${dscPt.x}" y2="${dscPt.y}" stroke="${temaCeu ? '#ffffff' : (epoca ? pal.ocre : tinta.inkForte)}" stroke-width="2.5"${estiloRoda.eixosTracejados ? ' stroke-dasharray="9 6"' : ''}/>`; // Tema Céu: branca tracejada (não faz parte do céu, foi "posta" por cima)
 
-  const mcPt = polarToCart(cx, cy, (inv ? bordaFora : R_OuterLine), eclToScreenAngle(mcAbs, house1RefAbs));
-  const icPt = polarToCart(cx, cy, (inv ? bordaFora : R_OuterLine), (eclToScreenAngle(mcAbs, house1RefAbs) + 180) % 360);
+  const mcPt = polarToCart(cx, cy, rPontaEixo, eclToScreenAngle(mcAbs, house1RefAbs));
+  const icPt = polarToCart(cx, cy, rPontaEixo, (eclToScreenAngle(mcAbs, house1RefAbs) + 180) % 360);
   svg += `<line x1="${mcPt.x}" y1="${mcPt.y}" x2="${icPt.x}" y2="${icPt.y}" stroke="${temaCeu ? '#ffffff' : (epoca ? pal.ocre : tinta.inkForte)}" stroke-width="2.5"${estiloRoda.eixosTracejados ? ' stroke-dasharray="9 6"' : ''}/>`;
 
   /* A PARTIR DAQUI SÓ ÍCONE — nada de linha/dentinho novo abaixo disso,
@@ -1198,10 +1200,32 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     });
 
   estrelasMarcadas.forEach(est => {
-    const pE = polarToCart(cx, cy, raioEstrelaFora, eclToScreenAngle(est.lon, house1RefAbs));
+    const rBorda = estiloRoda.raioDestaque || 498;
+    const raioEstrelaFora = raioEstrelaDe(est);
+    // A estrela fica no grau dela e a distância da roda vem da latitude (Swiss Ephemeris), como os planetas.
+    // Onde o cálculo a coloca: a altura dela no céu na hora do nascimento (0° = na linha do horizonte, 90° = no Meio do Céu, -90° = no Fundo do Céu),
+    // do lado do nascer ou do poente. Sem altura (só o grau, como na Lua), fica no grau dela.
+    let angEstrela = eclToScreenAngle(est.lon, house1RefAbs);
+    if (typeof est.alt === 'number') {
+      const aRef = (eclToScreenAngle(ascAbs, house1RefAbs) + (est.oeste ? 180 : 0)) % 360;
+      const aAlvo = eclToScreenAngle(est.alt >= 0 ? mcAbs : (mcAbs + 180) % 360, house1RefAbs);
+      const dif = (((aAlvo - aRef + 540) % 360) - 180);
+      angEstrela = (aRef + dif * Math.min(1, Math.abs(est.alt) / 90) + 360) % 360;
+    }
+    const pE = polarToCart(cx, cy, raioEstrelaFora, angEstrela);
+    // O traço da estrela vai até a borda da roda, no grau dela, como o dos planetas.
+    const pL = polarToCart(cx, cy, (inv ? aBordaDentro : R[estiloRoda.fioPlanetaDe]) || rBorda, eclToScreenAngle(est.lon, house1RefAbs)); // onde chega o fio dos planetas: a régua de graus do anel dos termos
+    svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
+    // O nome e o grau ficam do lado de FORA da estrela (longe da roda), pra nunca cair em cima dos anéis.
+    const dx = (pE.x - cx) / raioEstrelaFora, dy = (pE.y - cy) / raioEstrelaFora;
+    const ancora = dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle';
+    const lx = dx > 0.35 ? 10 : dx < -0.35 ? -10 : 0;
+    const ly = dy < -0.35 ? -22 : dy > 0.35 ? 16 : 3;
+    const corTxt = temaCeu ? '#fffbe9' : tinta.inkForte;
     svg += `<g transform="translate(${pE.x.toFixed(1)}, ${pE.y.toFixed(1)})">
       ${temaCeu ? `<circle r="7" fill="#fff6d8" opacity="0.28"/><circle r="3.4" fill="#fffbe9"/>` : `<circle r="3.4" fill="${tinta.inkForte}"/>`}
-      <text x="0" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${est.nome}</text>
+      <text x="${lx}" y="${ly}" text-anchor="${ancora}" font-size="10" font-weight="700" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${est.nome}</text>
+      <text x="${lx}" y="${ly + 12}" text-anchor="${ancora}" font-size="10" font-weight="700" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${formatDegMin(est.lon % 30)}</text>
     </g>`;
   });
 
