@@ -469,6 +469,9 @@ function desenharRodaSVG(o) {
     if (raio > maxRaioItens) maxRaioItens = raio;
   });
 
+  // Estrelas fixas ficam por FORA da roda (não estão na eclíptica): o canvas cresce só quando há estrela marcada.
+  const raioEstrelaFora = (estiloRoda.raioDestaque || 498) + 20;
+  if (estrelasMarcadas.length) maxRaioItens = Math.max(maxRaioItens, raioEstrelaFora + 24);
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
   /* Rotação do céu/espaço junto com o botão "casa 1" (ASC ou um lote): o
@@ -1195,7 +1198,7 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     });
 
   estrelasMarcadas.forEach(est => {
-    const pE = polarToCart(cx, cy, pR, eclToScreenAngle(est.lon, house1RefAbs));
+    const pE = polarToCart(cx, cy, raioEstrelaFora, eclToScreenAngle(est.lon, house1RefAbs));
     svg += `<g transform="translate(${pE.x.toFixed(1)}, ${pE.y.toFixed(1)})">
       ${temaCeu ? `<circle r="7" fill="#fff6d8" opacity="0.28"/><circle r="3.4" fill="#fffbe9"/>` : `<circle r="3.4" fill="${tinta.inkForte}"/>`}
       <text x="0" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${est.nome}</text>
