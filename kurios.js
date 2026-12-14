@@ -117,37 +117,56 @@ function kuCalcular(e) {
 }
 
 /* ---------- Texto explicativo: o que é o Kurios e o que ele diz NESTE mapa ----------
-   Parte 1 (fixa): a definição. Parte 2 (do mapa): quem é, por que ganhou, e uma leitura a partir da casa, das dignidades, da fase e da seita.
-   As frases de casa e de natureza dos planetas são leitura da tradição (interpretação), não regra literal dos autores. */
-const KU_TEXTO_O_QUE_E = 'O kurios (senhor da natividade, oikodespotes) é o planeta que tem mais domínio sobre o mapa. Os antigos (Antíoco, Hefestião, Porfírio) montam uma lista de candidatos e escolhem o que tem mais força: o que mais soma dignidades (domicílio, exaltação, triplicidade e termo, 1 ponto cada) e que consegue sair de sob os raios do Sol. Em uma frase: é o planeta que "dirige a casa". Os assuntos da vida passam por ele, e o signo, a casa e a condição dele dizem como essa condução acontece.';
-const KU_TEMA_CASA = { 1: 'a vida, o corpo e a presença da pessoa', 2: 'dinheiro, bens e o que a pessoa constrói', 3: 'irmãos, parentes, estudos e deslocamentos curtos', 4: 'a família, o lar, o pai e o fim da vida', 5: 'filhos, prazer e a boa fortuna', 6: 'trabalho cotidiano, doenças e esforço', 7: 'casamento, parcerias e a relação com os outros', 8: 'perdas, heranças e transformações', 9: 'religião, viagens longas e a busca de sentido', 10: 'carreira, ação e reputação', 11: 'amigos, apoios e esperanças', 12: 'bastidores, perdas e obstáculos' };
-const KU_NATUREZA = { Sun: 'a vitalidade, a autoridade e a luz própria', Moon: 'o corpo, o cotidiano e as oscilações', Mercury: 'a palavra, o raciocínio e as trocas', Venus: 'os vínculos, o prazer e a harmonia', Mars: 'a ação, a coragem e o conflito', Jupiter: 'a expansão, a generosidade e a proteção', Saturn: 'a disciplina, a estrutura e as limitações' };
-const KU_SEITA = { Sun: 'D', Jupiter: 'D', Saturn: 'D', Moon: 'N', Venus: 'N', Mars: 'N' };
+   Tudo vem da apostila do Módulo 7 ("A estrutura do mapa", capítulo 10, O kurios), que se apoia em Porfírio e Valens. Kurios NÃO é oikodespotes (outro capítulo, outro cargo).
+   Nenhuma frase aqui é invenção: nada de natureza de planeta nem de assunto de casa (isso é do Módulo 3 e de cada casa, não do kurios). */
+const KU_TEXTO_O_QUE_E = [
+  'Kurios é uma palavra grega que quer dizer "senhor". É o senhor da natividade: o planeta que tem autoridade sobre quem nasceu (Porfírio).',
+  'É o planeta da ação e da ocupação: o que a pessoa faz no mundo, o ofício e a posição que ocupa. Porfírio diz que o planeta no Meio do Céu comanda a ação "do alto da cidadela do nascimento", e Valens diz que o Meio do Céu é o lugar da ação e da ocupação.',
+  'O kurios mostra o campo da ação, e a casa onde ele está diz o assunto que faz esse campo render. Quando o campo do kurios se junta ao assunto da casa dele, a ação vira profissão e posição.'
+];
+const KU_ANGULARES = [1, 4, 7, 10];
+const kuVe = (sA, sB) => [2, 3, 4, 6].indexOf(Math.min((sA - sB + 12) % 12, (sB - sA + 12) % 12)) >= 0;
 
-/* devolve { quem, porque, leitura: [frases] } ou null (sem kurios definido) */
-function kuExplicar(r, id, metodo) {
+/* devolve { quem, linhas: [frases] } ou null. e = entrada do cálculo (asc, mc, pos) */
+function kuExplicar(r, id, metodo, e) {
   const c = r.lista.find(x => x.id === id);
   if (!c) return null;
   const nome = KU_NOMES[id], signo = KU_SIGNOS[c.signo];
-  const quem = `${nome} em ${signo}, na casa ${c.casa}`;
-  const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(', ');
-  let porque;
-  if (metodo === 'mc' && r.simples) porque = `Pelo método do Meio do Céu: ${r.simples.como}.`;
+  let casaTxt = `casa ${c.casa}`;
+  if (e && c.casa === 9 && c.signo === kuSigno(e.mc)) casaTxt = 'casa 9, e como é o signo do Meio do Céu vale também como casa 10';
+  const quem = `${nome} em ${signo}, ${casaTxt}`;
+  const linhas = [];
+
+  /* como foi achado */
+  if (metodo === 'mc' && r.simples) linhas.push(`Achado pelo Meio do Céu: ${r.simples.como}.`);
   else {
+    const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(', ');
     const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' e ') : 'nenhuma dignidade';
-    porque = `Entrou na lista como: ${papeis}. Somou ${c.pontos} ponto${c.pontos === 1 ? '' : 's'} (${dig}) e ficou à frente dos outros candidatos.`;
+    linhas.push(`Achado pelos candidatos: entrou como ${papeis}. Soma ${c.pontos} ponto${c.pontos === 1 ? '' : 's'} (${dig}).`);
+    const riscados = r.lista.filter(x => x.sobRaios).map(x => KU_NOMES[x.id]);
+    if (riscados.length) linhas.push(`Riscado por estar sob os raios do Sol (a menos de 15°): ${riscados.join(', ')}.`);
   }
-  const leitura = [];
-  leitura.push(`${nome} rege ${KU_NATUREZA[id]}; por ser o kurios, esses temas ganham peso na vida da pessoa.`);
-  leitura.push(`Está na casa ${c.casa}, que trata de ${KU_TEMA_CASA[c.casa]}: é por aí que a condução do mapa fica mais visível.`);
-  const ang = [1, 4, 7, 10].indexOf(c.casa) >= 0, suc = [2, 5, 8, 11].indexOf(c.casa) >= 0;
-  leitura.push(ang ? 'Casa angular: o kurios tem força para agir e aparecer.' : (suc ? 'Casa sucedente: o kurios sustenta e consolida, sem a urgência das angulares.' : 'Casa cadente: o kurios trabalha mais nos bastidores, e os resultados pedem mais paciência.'));
-  if (c.dig.length) leitura.push(`Tem ${c.dig.map(d => KU_DIGNIDADES[d]).join(' e ')} onde está: governa em território que lhe é próprio, com mais firmeza.`);
-  else leitura.push('Não tem dignidade própria no signo em que está: governa, mas pelo lugar, sem apoio próprio.');
-  if (id !== 'Sun') leitura.push(c.matutino ? 'É matutino (nasce antes do Sol): mais livre e ativo.' : 'É vespertino (vem depois do Sol): mais contido, age respondendo ao que chega.');
-  const seita = KU_SEITA[id];
-  if (seita) leitura.push((seita === 'D') === r.diurno ? `É da seita do mapa (${r.diurno ? 'diurno' : 'noturno'}): trabalha a favor da pessoa.` : `Não é da seita do mapa (${r.diurno ? 'diurno' : 'noturno'}): rende com mais esforço.`);
-  return { quem, porque, leitura };
+
+  /* fase */
+  const fase = c.papeis.find(p => p.papel === 'fase');
+  if (fase) linhas.push(`Faz fase até 7 dias do nascimento (${fase.tipos.join(', ')}). A fase intensifica o planeta: ele está em evidência no mapa.`);
+
+  /* o campo e a casa */
+  linhas.push(`O campo da ação é o de ${nome}; a casa ${c.casa} diz o assunto que faz esse campo render.`);
+
+  /* posição */
+  const emAngulo = KU_ANGULARES.indexOf(c.casa) >= 0 || (e && [kuSigno(e.asc), kuSigno(e.mc), (kuSigno(e.asc) + 6) % 12, (kuSigno(e.mc) + 6) % 12].indexOf(c.signo) >= 0);
+  linhas.push(emAngulo ? 'Está em ângulo: ação em evidência.' : 'Não está em ângulo: o kurios age com mais discrição, mas continua valendo (pelos candidatos todo mapa tem um).');
+
+  /* aspectos: vê o Ascendente ou a Lua? (signo inteiro, sem orbe) */
+  if (e) {
+    const sAsc = kuSigno(e.asc), sMoon = kuSigno(e.pos.Moon), vistos = [];
+    if (c.signo === sAsc) vistos.push('está no signo do Ascendente');
+    else if (kuVe(c.signo, sAsc)) vistos.push('vê o Ascendente');
+    if (id !== 'Moon') { if (c.signo === sMoon) vistos.push('está no signo da Lua'); else if (kuVe(c.signo, sMoon)) vistos.push('vê a Lua'); }
+    linhas.push(vistos.length ? `Para julgar: ${vistos.join(' e ')}.` : 'Para julgar: não vê o Ascendente nem a Lua.');
+  }
+  return { quem, linhas };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -157,6 +176,7 @@ if (typeof module !== 'undefined' && module.exports) {
 /* ---------------------------------------------------------------- TELA ---------------------------------------------------------------- */
 const KU_DIAS_JANELA = 7;
 let kuUltimo = null;
+let kuEntradaAtual = null;   // dados do mapa usados no último cálculo (pro texto)
 
 /* lê os dados do mapa em tela (salvo ou não) */
 function kuLerDados() {
@@ -274,18 +294,16 @@ function kuMontarResultado(r) {
     return `<div class="cartao${ativo ? ' ativo' : ''}" onclick="${conj.mc.length > 1 ? `kuEscolherPlaneta('mc','${id}')` : `kuEscolherMetodo('mc')`}" style="cursor:pointer; font-size:13px; display:flex; align-items:center; gap:8px; padding:10px 14px;">${kuIcone(id)}<span class="texto-apagado">${r.simples.como}</span></div>`;
   };
   const linhasMc = conj.mc.length ? conj.mc.map(linhaMc).join('') : '<div class="cartao texto-apagado">—</div>';
-  const ex = escolhido ? kuExplicar(r, escolhido, ativoM) : null;
+  const ex = escolhido ? kuExplicar(r, escolhido, ativoM, kuEntradaAtual) : null;
   const par = 'font-size:13px; line-height:1.5; margin:0 0 8px 14px;';
   const blocoMapa = ex
     ? `<h3 class="titulo-secao">Neste mapa</h3>
        <div class="texto-apagado" style="${par} font-weight:700;">${ex.quem}</div>
-       <div class="texto-apagado" style="${par}">${ex.porque}</div>
-       ${ex.leitura.map(f => `<div class="texto-apagado" style="${par}">${f}</div>`).join('')}
-       <div class="texto-apagado" style="font-size:11px; margin:6px 0 0 14px;">As frases sobre casa, planeta, fase e seita são leitura a partir da tradição.</div>`
+       ${ex.linhas.map(f => `<div class="texto-apagado" style="${par}">${f}</div>`).join('')}`
     : `<h3 class="titulo-secao">Neste mapa</h3><div class="texto-apagado" style="${par}">Há empate: toque em um dos planetas acima para dizer qual é o kurios, e o texto aparece.</div>`;
   return `
     <h3 class="titulo-secao">O que é o Kurios</h3>
-    <div class="texto-apagado" style="${par} margin-bottom:20px;">${KU_TEXTO_O_QUE_E}</div>
+    <div style="margin-bottom:20px;">${KU_TEXTO_O_QUE_E.map(f => `<div class="texto-apagado" style="${par}">${f}</div>`).join('')}</div>
     <h3 class="titulo-secao">Candidatos</h3>
     <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
     <h3 class="titulo-secao">Kurios</h3>
@@ -343,11 +361,11 @@ async function kuExecutar() {
   await kuCarregarEscolha();
   e.termos = (typeof EGYPTIAN_TERMS !== 'undefined') ? EGYPTIAN_TERMS : null;
   try {
-    kuUltimo = kuCalcular(e);
+    kuEntradaAtual = e; kuUltimo = kuCalcular(e);
     area.innerHTML = kuMontarResultado(kuUltimo);          // já mostra sem as fases, que dependem do motor
     try { e.fases = await kuBuscarFases(); } catch (err) { console.warn('Kurios: fases indisponíveis', err); e.fases = null; }
     if (document.getElementById('kuResultado') === area) {
-      kuUltimo = kuCalcular(e);
+      kuEntradaAtual = e; kuUltimo = kuCalcular(e);
       area.innerHTML = kuMontarResultado(kuUltimo);
       if (e.fases) { kuMemoria[kuAssinaturaAtual] = kuUltimo; kuAplicarMarca(kuUltimo); }
     }
