@@ -15,6 +15,9 @@
    ========================================== */
 
 const CONFIG_SECOES = [
+  { id: 'plano', titulo: 'Assinatura', icone: 'coroa',
+    descricao: 'Seu plano, o que cada um traz e a gestão da assinatura.',
+    html: () => htmlCfgPlano() },
   { id: 'aparencia', titulo: 'Aparência', icone: 'aparencia',
     descricao: 'Como o software é exibido neste aparelho: tema, ícones dos planetas e a barra superior.',
     html: () => htmlCfgAparencia() },
@@ -31,16 +34,13 @@ const CONFIG_SECOES = [
     descricao: 'Os dias e horários que você atende e quais pastas de clientes entram no agendamento.',
     html: () => '<div id="cfgAgendaConteudo" class="cfg-grid"><div class="cfg-carregando">Carregando...</div></div>',
     depois: () => carregarConfiguracoesAgenda() },
-  { id: 'plano', titulo: 'Plano e Assinatura', icone: 'seguranca',
-    descricao: 'Seu plano atual e a assinatura mensal do Essencial e do Pro.',
-    html: () => htmlCfgPlano() },
   { id: 'seguranca', titulo: 'Segurança e Conta', icone: 'seguranca',
     descricao: 'Sua conta, a senha e a sessão neste aparelho.',
     html: () => htmlCfgSeguranca(), depois: () => carregarEmailContaConfiguracoes() }
 ];
 
 /* Seção aberta. Só vale enquanto a página não é recarregada (é "onde eu estava", não preferência). */
-window.configSecaoAtiva = window.configSecaoAtiva || 'aparencia';
+window.configSecaoAtiva = window.configSecaoAtiva || 'plano';
 
 /* Abre a página de Configurações (opcionalmente já numa seção). Usado também pelos avisos de outras telas
    ("configure em Configurações → Agenda"). */
@@ -57,7 +57,7 @@ function iniciarModuloConfiguracoes() {
 
   const navHtml = CONFIG_SECOES.map(s => `
     <button type="button" class="cfg-nav-item" data-secao="${s.id}" onclick="mostrarSecaoConfiguracoes('${s.id}')">
-      ${menuIcone(s.icone, 20)}<span>${s.titulo}</span>
+      ${s.id === 'plano' ? (planoEhAssinante() ? coroaPlanoSvg(20) : menuIcone('seguranca', 20)) : menuIcone(s.icone, 20)}<span>${s.titulo}</span>
     </button>`).join('');
 
   container.innerHTML = `
@@ -1554,49 +1554,115 @@ async function fazerLogout() {
 /* PLANO E ASSINATURA — cobrança mensal pelo Asaas. A função do Supabase (supabase/functions/asaas) cria a assinatura e devolve o
    link de pagamento; quando o Asaas avisa que pagou, ela mesma muda perfis.nivel. Aqui só se mostra o plano e se pede o link. */
 const PLANOS_ASSINATURA = [
-  { id: 'essencial', nome: 'Essencial', valor: 'R$ 23', itens: 'Temas Céu, Sulfite, Claro e Escuro, ícones esféricos, cor dos níveis, até 10 mapas, todos os lotes na mandala.' },
-  { id: 'pro', nome: 'Pro', valor: 'R$ 57', itens: 'Tudo do Essencial, sem limite de mapas.' }
+  { id: 'essencial', nome: 'Essencial', valor: 'R$ 23', itens: ['Temas Papiro, Céu, Sulfite, Claro e Escuro', 'Ícones esféricos dos planetas', 'Cor dos níveis (violeta e ocre)', 'Até 10 mapas', 'Todos os lotes na mandala'] },
+  { id: 'pro', nome: 'Pro', valor: 'R$ 57', destaque: true, itens: ['Tudo do Essencial', 'Mapas sem limite'] }
 ];
 const NOMES_NIVEL = { basico: 'Básico', essencial: 'Essencial', pro: 'Pro', admin: 'Administrador' };
+function planoEhAssinante() { return ['essencial', 'pro', 'admin'].includes(window.nivelPlano); }
+/* Coroa (a que estava guardada em planetIcons.js): só aparece em quem assina. */
+function coroaPlanoSvg(tam) {
+  return `<svg class="icone" viewBox="0 0 64 64" width="${tam}" height="${tam}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONE_COROA_MONOLINE}</svg>`;
+}
 function htmlCfgPlano() {
   const atual = window.nivelPlano || 'basico';
-  const cartoes = PLANOS_ASSINATURA.map(p => `
-      <div class="cfg-card">
-        <h4 class="cfg-card-titulo">${p.nome} — ${p.valor} por mês</h4>
-        <p class="cfg-card-desc">${p.itens}</p>
-        <div class="cfg-acoes">
-          ${atual === p.id ? '<span class="cfg-card-desc">Seu plano atual</span>' : `<button type="button" class="cfg-btn cfg-btn-primario" onclick="assinarPlano('${p.id}')">Assinar ${p.nome}</button>`}
+  const assinante = planoEhAssinante();
+  const ordem = { basico: 0, essencial: 1, pro: 2, admin: 3 };
+  const cabecalho = assinante ? `
+      <div class="cfg-card cfg-card-largo cfg-plano-topo">
+        <span class="cfg-plano-coroa">${coroaPlanoSvg(44)}</span>
+        <div>
+          <h4 class="cfg-card-titulo">Plano ${NOMES_NIVEL[atual]} <span class="cfg-plano-selo">Assinante</span></h4>
+          <p class="cfg-card-desc" style="margin:0">${atual === 'admin' ? 'Conta administradora, com tudo liberado.' : 'Obrigado por apoiar o Astro Hellenic. Aqui você troca de plano ou cancela quando quiser.'}</p>
         </div>
-      </div>`).join('');
-  return `
-    <div class="cfg-grid">
-      <div class="cfg-card">
-        <h4 class="cfg-card-titulo">Seu plano: ${NOMES_NIVEL[atual] || atual}</h4>
-        <p class="cfg-card-desc">O Básico é gratuito (2 mapas). Depois de pagar, o plano muda sozinho; se a mensalidade atrasar ou for cancelada, volta para o Básico.</p>
+      </div>` : `
+      <div class="cfg-card cfg-card-largo cfg-plano-topo">
+        <div>
+          <h4 class="cfg-card-titulo">Você está no plano Básico</h4>
+          <p class="cfg-card-desc" style="margin:0">Gratuito, com 2 mapas. Assine para ter todos os temas, ícones esféricos e mais mapas.</p>
+        </div>
+      </div>`;
+  const cartoes = PLANOS_ASSINATURA.map(p => {
+    let botao;
+    if (atual === p.id) botao = '<span class="cfg-card-desc" style="margin:0">Seu plano atual</span>';
+    else if (atual === 'admin') botao = '';
+    else botao = `<button type="button" class="cfg-btn cfg-btn-primario" onclick="assinarPlano('${p.id}')">${ordem[atual] > ordem[p.id] ? 'Mudar para' : (assinante ? 'Fazer upgrade para' : 'Assinar')} ${p.nome}</button>`;
+    return `
+      <div class="cfg-card${p.destaque ? ' cfg-plano-destaque' : ''}">
+        <h4 class="cfg-card-titulo">${p.nome}${p.destaque ? ' <span class="cfg-plano-selo">Completo</span>' : ''}</h4>
+        <div class="cfg-plano-preco">${p.valor}<span> por mês</span></div>
+        <ul class="cfg-plano-lista">${p.itens.map(i => `<li>${i}</li>`).join('')}</ul>
+        <div class="cfg-acoes">${botao}</div>
+      </div>`;
+  }).join('');
+  const cpf = atual === 'admin' ? '' : `
+      <div class="cfg-card cfg-card-largo">
         <label class="cfg-card-desc" for="cfgCpfAssinatura">CPF ou CNPJ para a cobrança</label>
         <input type="text" id="cfgCpfAssinatura" class="modal-input" inputmode="numeric" autocomplete="off">
         <div id="cfgPlanoErro" class="cfg-card-desc" style="color: var(--terracota);"></div>
-      </div>
-      ${cartoes}
-    </div>`;
+      </div>`;
+  const gerenciar = (atual === 'essencial' || atual === 'pro') ? `
+      <div class="cfg-card cfg-card-largo">
+        <h4 class="cfg-card-titulo">Gerenciar assinatura</h4>
+        <p class="cfg-card-desc">Cancelando, o plano volta para o Básico (seus mapas continuam salvos). A troca de plano é feita pelos botões acima.</p>
+        <div class="cfg-acoes"><button type="button" class="cfg-btn" onclick="cancelarAssinatura()">Cancelar assinatura</button></div>
+      </div>` : '';
+  return `<div class="cfg-grid">${cabecalho}${cartoes}${cpf}${gerenciar}</div>`;
+}
+async function chamarFuncaoPlano(acao, corpo) {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) throw new Error('Entre na sua conta.');
+  const r = await fetch(SUPABASE_URL + '/functions/v1/dynamic-task?acao=' + acao, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
+    body: JSON.stringify(corpo || {})
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (j.erro === 'ação desconhecida') throw new Error('Esta opção ainda não está disponível. Tente de novo mais tarde.');
+    throw new Error(j.erro || ('Não deu certo (' + r.status + ').'));
+  }
+  return j;
 }
 async function assinarPlano(plano) {
   const erro = document.getElementById('cfgPlanoErro');
   const cpf = (document.getElementById('cfgCpfAssinatura') || {}).value || '';
   if (erro) erro.textContent = '';
   try {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) throw new Error('Entre na sua conta para assinar.');
-    const r = await fetch(SUPABASE_URL + '/functions/v1/dynamic-task?acao=assinar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token, apikey: SUPABASE_KEY },
-      body: JSON.stringify({ plano, cpf })
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.url) throw new Error(j.erro || ('Não foi possível criar a assinatura (' + r.status + ').'));
+    const j = await chamarFuncaoPlano('assinar', { plano, cpf });
+    if (!j.url) throw new Error('Não foi possível criar a assinatura.');
     window.location.href = j.url;
   } catch (e) {
     if (erro) erro.textContent = e.message;
   }
 }
+async function cancelarAssinatura() {
+  if (!confirm('Cancelar a assinatura? O plano volta para o Básico (2 mapas para criar novos).')) return;
+  const erro = document.getElementById('cfgPlanoErro');
+  try {
+    await chamarFuncaoPlano('cancelar');
+    window.nivelPlano = 'basico';
+    try { localStorage.setItem('astro_nivel_plano', 'basico'); } catch (e) {}
+    atualizarBannerPlano();
+    atualizarTelaConfiguracoes();
+  } catch (e) {
+    if (erro) erro.textContent = e.message;
+  }
+}
+window.cancelarAssinatura = cancelarAssinatura;
 window.assinarPlano = assinarPlano;
+
+
+/* FAIXA DO PLANO: aparece na tela principal só para o plano Básico (já carregado); fechar vale até fechar a aba. */
+function atualizarBannerPlano() {
+  const el = document.getElementById('banner-plano');
+  if (!el) return;
+  let fechado = false;
+  try { fechado = sessionStorage.getItem('astro_banner_plano_fechado') === '1'; } catch (e) {}
+  el.style.display = (window.nivelPlano === 'basico' && !fechado) ? 'flex' : 'none';
+}
+function fecharBannerPlano() {
+  try { sessionStorage.setItem('astro_banner_plano_fechado', '1'); } catch (e) {}
+  atualizarBannerPlano();
+}
+window.atualizarBannerPlano = atualizarBannerPlano;
+window.fecharBannerPlano = fecharBannerPlano;
