@@ -471,8 +471,12 @@ function desenharRodaSVG(o) {
 
   // Estrelas fixas ficam por FORA da roda (não estão na eclíptica): o canvas cresce só quando há estrela marcada.
   const PX_LAT_ESTRELA = 5; // px por grau de latitude eclíptica: a distância da estrela à roda é relativa à distância dela à eclíptica
-  const raioEstrelaDe = est => (estiloRoda.raioDestaque || 498) + 45 + Math.abs(est.lat || 0) * PX_LAT_ESTRELA; // sempre fora da roda, em qualquer estilo
-  if (estrelasMarcadas.length) maxRaioItens = Math.max(maxRaioItens, Math.max(...estrelasMarcadas.map(raioEstrelaDe)) + 70);
+  // Fica sempre fora da roda, mas DENTRO do espaço que a mandala já tem: a estrela nunca aumenta a tela nem encolhe o desenho.
+  const raioEstrelaDe = est => {
+    const borda = inv ? bordaFora : (estiloRoda.raioDestaque || 498);
+    const limite = Math.min(cx, cy) - 40;
+    return Math.min(borda + 30 + Math.abs(est.lat || 0) * PX_LAT_ESTRELA, Math.max(limite, borda + 14));
+  };
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
   /* Rotação do céu/espaço junto com o botão "casa 1" (ASC ou um lote): o
@@ -1218,14 +1222,19 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
     // O nome e o grau ficam do lado de FORA da estrela (longe da roda), pra nunca cair em cima dos anéis.
     const dx = (pE.x - cx) / raioEstrelaFora, dy = (pE.y - cy) / raioEstrelaFora;
-    const ancora = dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle';
-    const lx = dx > 0.35 ? 10 : dx < -0.35 ? -10 : 0;
-    const ly = dy < -0.35 ? -22 : dy > 0.35 ? 16 : 3;
+    const lado = false; // nas beiradas da tela o nome não cabe na horizontal: fica de pé, ao lado da estrela
+    const ancora = dx > 0.55 ? 'end' : dx < -0.55 ? 'start' : (dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle'); // no lado em que falta tela, o nome volta para dentro, como os graus dos planetas
+    const lx = Math.abs(dx) > 0.55 ? (dx > 0 ? -8 : 8) : (dx > 0.35 ? 10 : dx < -0.35 ? -10 : 0);
+    const ly = Math.abs(dx) > 0.55 ? 24 : (dy < -0.35 ? -26 : dy > 0.35 ? 20 : 3);
+    const ly2 = ly + 20;
+    const giro = lado ? ` rotate(${dx > 0 ? 90 : -90})` : '';
     const corTxt = temaCeu ? '#fffbe9' : tinta.inkForte;
-    svg += `<g transform="translate(${pE.x.toFixed(1)}, ${pE.y.toFixed(1)})">
+    svg += `<g transform="translate(${pE.x.toFixed(1)}, ${pE.y.toFixed(1)})${giro}">
       ${temaCeu ? `<circle r="7" fill="#fff6d8" opacity="0.28"/><circle r="3.4" fill="#fffbe9"/>` : `<circle r="3.4" fill="${tinta.inkForte}"/>`}
-      <text x="${lx}" y="${ly}" text-anchor="${ancora}" font-size="10" font-weight="700" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${est.nome}</text>
-      <text x="${lx}" y="${ly + 12}" text-anchor="${ancora}" font-size="10" font-weight="700" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="2.5" paint-order="stroke fill">${formatDegMin(est.lon % 30)}</text>
+      ${lado
+        ? `<text x="${lx}" y="5" text-anchor="start" font-size="18" font-weight="800" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="6" paint-order="stroke fill">${est.nome} ${formatDegMin(est.lon % 30)}</text>`
+        : `<text x="${lx}" y="${ly}" text-anchor="${ancora}" font-size="18" font-weight="800" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="6" paint-order="stroke fill">${est.nome}</text>
+      <text x="${lx}" y="${ly2}" text-anchor="${ancora}" font-size="18" font-weight="800" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="6" paint-order="stroke fill">${formatDegMin(est.lon % 30)}</text>`}
     </g>`;
   });
 
