@@ -1216,26 +1216,27 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
       const dif = (((aAlvo - aRef + 540) % 360) - 180);
       angEstrela = (aRef + dif * Math.min(1, Math.abs(est.alt) / 90) + 360) % 360;
     }
-    const pE = polarToCart(cx, cy, raioEstrelaFora, angEstrela);
+    // O nome fica ao lado da estrela, para FORA da roda: se não couber na tela nesse lado, a estrela chega mais perto da roda (nunca o nome entra na roda).
+    const largNome = Math.max(est.nome.length * 11.5, 70) + 14;
+    let rEst = raioEstrelaFora, pE = polarToCart(cx, cy, rEst, angEstrela);
+    while (rEst > rBorda + 12 && (pE.x + largNome > cx * 2 - 6 || pE.x - largNome < 6)) {
+      const dxx = (pE.x - cx) / rEst;
+      if (dxx > 0.35 ? pE.x + largNome <= cx * 2 - 6 : dxx < -0.35 ? pE.x - largNome >= 6 : true) break;
+      rEst -= 4; pE = polarToCart(cx, cy, rEst, angEstrela);
+    }
     // O traço da estrela vai até a borda da roda, no grau dela, como o dos planetas.
     const pL = polarToCart(cx, cy, (inv ? aBordaDentro : R[estiloRoda.fioPlanetaDe]) || rBorda, eclToScreenAngle(est.lon, house1RefAbs)); // onde chega o fio dos planetas: a régua de graus do anel dos termos
     svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
-    // O nome e o grau ficam do lado de FORA da estrela (longe da roda), pra nunca cair em cima dos anéis.
-    const dx = (pE.x - cx) / raioEstrelaFora, dy = (pE.y - cy) / raioEstrelaFora;
-    const lado = false; // nas beiradas da tela o nome não cabe na horizontal: fica de pé, ao lado da estrela
-    const ancora = dx > 0.55 ? 'end' : dx < -0.55 ? 'start' : (dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle'); // no lado em que falta tela, o nome volta para dentro, como os graus dos planetas
-    const lx = Math.abs(dx) > 0.55 ? (dx > 0 ? -8 : 8) : (dx > 0.35 ? 10 : dx < -0.35 ? -10 : 0);
-    const ly = Math.abs(dx) > 0.55 ? 24 : (dy < -0.35 ? -26 : dy > 0.35 ? 20 : 3);
-    const ly2 = ly + 20;
-    const giro = lado ? ` rotate(${dx > 0 ? 90 : -90})` : '';
-    const corTxt = temaCeu ? '#fffbe9' : tinta.inkForte;
-    svg += `<g transform="translate(${pE.x.toFixed(1)}, ${pE.y.toFixed(1)})${giro}">
-      ${temaCeu ? `<circle r="7" fill="#fff6d8" opacity="0.28"/><circle r="3.4" fill="#fffbe9"/>` : `<circle r="3.4" fill="${tinta.inkForte}"/>`}
-      ${lado
-        ? `<text x="${lx}" y="5" text-anchor="start" font-size="18" font-weight="800" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="6" paint-order="stroke fill">${est.nome} ${formatDegMin(est.lon % 30)}</text>`
-        : `<text x="${lx}" y="${ly}" text-anchor="${ancora}" font-size="18" font-weight="800" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="6" paint-order="stroke fill">${est.nome}</text>
-      <text x="${lx}" y="${ly2}" text-anchor="${ancora}" font-size="18" font-weight="800" fill="${corTxt}" stroke="${tinta.halo}" stroke-width="6" paint-order="stroke fill">${formatDegMin(est.lon % 30)}</text>`}
-    </g>`;
+    // O nome e o grau ficam ao lado da estrela, no sentido oposto à roda, na horizontal. Uma cor só, sem contorno.
+    const dx = (pE.x - cx) / rEst, dy = (pE.y - cy) / rEst;
+    const anc = dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle';
+    const tx = pE.x + (dx > 0.35 ? 12 : dx < -0.35 ? -12 : 0);
+    const ty = pE.y + (Math.abs(dx) > 0.55 ? 5 : (dy < -0.35 ? -26 : dy > 0.35 ? 22 : 5));
+    const claro = temaCeu && ceuParams && ceuParams.dia > 0.5 && ty < cy;
+    const corTxt = temaCeu ? (claro ? '#0b1d4d' : '#fffbe9') : tinta.inkForte;
+    svg += `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="3.4" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}"/>${temaCeu ? `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="7" fill="#fff6d8" opacity="0.28"/>` : ''}
+      <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${est.nome}</text>
+      <text x="${tx.toFixed(1)}" y="${(ty + 20).toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${formatDegMin(est.lon % 30)}</text>`;
   });
 
   /* COROAS sobre o regente de cada signo destacado (Profecção: uma; Liberação: uma por regente, com o número dos níveis em cima). */
