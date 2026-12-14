@@ -123,33 +123,42 @@ const KU_TEXTO_O_QUE_E = [
   'Kurios quer dizer "senhor". É o planeta que domina o nascimento, o que tem autoridade sobre quem nasceu (Porfírio). Porfírio diz que o kurios comanda a ação, do alto da acrópole do nascimento. Por isso ele mostra a ação e a ocupação: o que a pessoa faz.',
   'Os antigos misturavam os nomes oikodespotes, kurios e predominador. Porfírio separa os três, cada um com o seu poder.',
   'Porfírio dá dois jeitos de achar o kurios.',
-  '<b>Jeito 1, pelo Meio do Céu.</b> Vale o regente do Meio do Céu, se ele estiver em ângulo. Se não estiver, vale o planeta que está no Meio do Céu. Se não houver nenhum, vale o que está se dirigindo ao Meio do Céu. Esse jeito serve a quem tem destaque, e nem todo mapa tem um kurios por ele.',
-  '<b>Jeito 2, pelos candidatos.</b> Faz-se uma lista: o regente do Ascendente, ou o planeta que está nele, na casa dele e no termo dele; o regente da Lua; o regente do Meio do Céu; o regente da Fortuna; o planeta que faz nascer, ocaso ou estação até 7 dias antes ou depois do nascimento; o regente do termo onde ocorreu a sizígia pré-natal. Entre os candidatos, é kurios o mais simpático ao nascimento, o mais oriental, o que está nos próprios lugares e o mais testemunhado, isto é, visto por outros planetas. Esse jeito acha um kurios para todo mapa.'
+  '<b>Jeito 1, pelo Meio do Céu:</b> vale o regente do Meio do Céu, se ele estiver em ângulo. Se não estiver, vale o planeta que está no Meio do Céu. Se não houver nenhum, vale o que está se dirigindo ao Meio do Céu. Esse jeito serve a quem tem destaque, e nem todo mapa tem um kurios por ele.',
+  '<b>Jeito 2, pelos candidatos:</b> faz-se uma lista: o regente do Ascendente, ou o planeta que está nele, na casa dele e no termo dele; o regente da Lua; o regente do Meio do Céu; o regente da Fortuna; o planeta que faz nascer, ocaso ou estação até 7 dias antes ou depois do nascimento; o regente do termo onde ocorreu a sizígia pré-natal. Entre os candidatos, é kurios o mais simpático ao nascimento, o mais oriental, o que está nos próprios lugares e o mais testemunhado, isto é, visto por outros planetas. Esse jeito acha um kurios para todo mapa.'
 ];
 const KU_ANGULARES = [1, 4, 7, 10];
 const kuVe = (sA, sB) => [2, 3, 4, 6].indexOf(Math.min((sA - sB + 12) % 12, (sB - sA + 12) % 12)) >= 0;
 
-/* devolve { quem, linhas: [frases] } ou null: em qual jeito o kurios foi achado e por que ele foi o escolhido. e = entrada do cálculo (asc, mc, pos) */
+/* devolve { quem, linhas: [frases] } ou null: em qual(is) jeito(s) o kurios foi achado e por que ele foi o escolhido. Sempre com o nome do planeta. Cada dignidade é um VOTO (palavra do Porfírio). e = entrada do cálculo (asc, mc, pos) */
 function kuExplicar(r, id, metodo, e) {
   const c = r.lista.find(x => x.id === id);
   if (!c) return null;
   const nome = KU_NOMES[id], signo = KU_SIGNOS[c.signo];
   const quem = `${nome} em ${signo}`;
+  const conj = kuConjuntos(r);
+  const noJ1 = conj.mc.indexOf(id) >= 0, noJ2 = conj.pontos.indexOf(id) >= 0;
   const linhas = [];
-  if (metodo === 'mc' && r.simples) {
-    linhas.push('Achado pelo jeito 1, o do Meio do Céu.');
-    linhas.push(`Motivo: ${r.simples.como}.`);
-  } else {
-    linhas.push('Achado pelo jeito 2, o dos candidatos.');
+  if (noJ1 && noJ2) linhas.push(`${nome} foi achado pelos dois jeitos: pelo jeito 1 e pelo jeito 2.`);
+  else if (noJ1) linhas.push(`${nome} foi achado pelo jeito 1, o do Meio do Céu.`);
+  else linhas.push(`${nome} foi achado pelo jeito 2, o dos candidatos.`);
+  if (noJ1 && r.simples) {
+    const como = r.simples.como;
+    const frase = como.indexOf('senhor') === 0 ? `${nome} é o ${como}` : `${nome} está na ${como.replace('planeta na ', '')}`;
+    linhas.push(`Pelo jeito 1: ${frase}.`);
+  }
+  if (noJ2) {
     const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(', ');
-    linhas.push(`Entrou na lista como: ${papeis}.`);
-    const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(', ') : 'nenhuma dignidade';
-    linhas.push(`Dignidades onde está: ${dig} (${c.pontos} ponto${c.pontos === 1 ? '' : 's'}).`);
+    const dig = c.dig.length ? 'tem ' + c.dig.map(d => KU_DIGNIDADES[d]).join(' e ') : 'não tem dignidade';
+    linhas.push(`Pelo jeito 2: ${nome} entrou na lista como ${papeis}, ${dig} onde está (${c.pontos} voto${c.pontos === 1 ? '' : 's'}, um por dignidade).`);
     const riscados = r.lista.filter(x => x.sobRaios).map(x => KU_NOMES[x.id]);
-    if (riscados.length) linhas.push(`Ficaram fora da disputa por estar sob os raios do Sol: ${riscados.join(', ')}.`);
+    if (riscados.length === 1) linhas.push(`${riscados[0]} ficou fora da disputa por estar sob os raios do Sol.`);
+    else if (riscados.length > 1) linhas.push(`${riscados.join(' e ')} ficaram fora da disputa por estar sob os raios do Sol.`);
     const outros = r.lista.filter(x => !x.sobRaios && x.id !== id);
-    if (outros.length && outros.every(x => x.pontos < c.pontos)) linhas.push('Foi o que somou mais pontos entre os candidatos.');
-    else if (c.matutino) linhas.push('Empatou em pontos e venceu por ser o mais oriental (matutino).');
+    if (outros.every(x => x.pontos < c.pontos)) linhas.push(`${nome} foi o candidato que recebeu mais votos.`);
+    else if (c.matutino) {
+      const iguais = outros.filter(x => x.pontos === c.pontos).map(x => KU_NOMES[x.id]);
+      linhas.push(`${nome} empatou em votos com ${iguais.join(' e ')} e venceu por ser o mais oriental (matutino).`);
+    }
   }
   return { quem, linhas };
 }
