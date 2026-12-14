@@ -8,7 +8,7 @@
     <script src="moldura.js?v=20261109a"></script>
     <link rel="stylesheet" href="componentes.css?v=20261207c">
     <link rel="stylesheet" href="tipografia.css?v=20261106d">
-    <link rel="stylesheet" href="configuracoes.css?v=20261214b">
+    <link rel="stylesheet" href="configuracoes.css?v=20261214c">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Astro Hellenic</title>
@@ -862,6 +862,13 @@ body {
         <div id="top-bar-espacador"></div>
 
         <!-- TELA DA MANDALA: agrupa o desenho + os controles exclusivos dela -->
+            <!-- FAIXA DO PLANO (só no Básico; ver atualizarBannerPlano em configuracoes.js) -->
+            <div id="banner-plano" style="display:none">
+                <span class="banner-plano-texto">Plano Básico (2 mapas). Assine e libere todos os temas e até 10 mapas.</span>
+                <button type="button" class="botao-texto" onclick="abrirConfiguracoes('plano')">Conhecer os planos</button>
+                <button type="button" class="botao-icone banner-plano-fechar" onclick="fecharBannerPlano()" aria-label="Fechar">×</button>
+            </div>
+
         <div id="mandala-screen" style="position: relative; flex: 1; display: flex; overflow: hidden;">
             
             <!-- BARRA DE BOTÕES DA MANDALA: uma barra só (os dois grupos unidos), segunda barra logo abaixo do cabeçalho do software, como a barra própria de cada ferramenta no Falando de Astrologia. Ver atualizarBarraInferiorMandala (mandala.js) -->
@@ -942,13 +949,6 @@ body {
             </div>
             </div>
             
-            <!-- FAIXA DO PLANO (só no Básico; ver atualizarBannerPlano em configuracoes.js) -->
-            <div id="banner-plano" style="display:none">
-                <span class="banner-plano-texto">Você está no plano Básico (2 mapas). Assine o Essencial e libere todos os temas, ícones esféricos e até 10 mapas.</span>
-                <button type="button" class="botao-texto" onclick="abrirConfiguracoes('plano')">Conhecer os planos</button>
-                <button type="button" class="botao-icone banner-plano-fechar" onclick="fecharBannerPlano()" aria-label="Fechar">×</button>
-            </div>
-
        <!-- RENDERIZADOR DA MANDALA -->
             <div id="mandala-container">
                 <div id="loadingSpinner" style="color: #d4af37; font-size: 13px; font-weight: 600; text-align: center;">
