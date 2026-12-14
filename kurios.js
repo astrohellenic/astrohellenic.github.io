@@ -120,51 +120,36 @@ function kuCalcular(e) {
    Tudo vem da apostila do Módulo 7 ("A estrutura do mapa", capítulo 10, O kurios), que se apoia em Porfírio e Valens. Kurios NÃO é oikodespotes (outro capítulo, outro cargo).
    Nenhuma frase aqui é invenção: nada de natureza de planeta nem de assunto de casa (isso é do Módulo 3 e de cada casa, não do kurios). */
 const KU_TEXTO_O_QUE_E = [
-  'Kurios é uma palavra grega que quer dizer "senhor". É o senhor da natividade: o planeta que tem autoridade sobre quem nasceu (Porfírio).',
-  'É o planeta da ação e da ocupação: o que a pessoa faz no mundo, o ofício e a posição que ocupa. Porfírio diz que o planeta no Meio do Céu comanda a ação "do alto da cidadela do nascimento", e Valens diz que o Meio do Céu é o lugar da ação e da ocupação.',
-  'O kurios mostra o campo da ação, e a casa onde ele está diz o assunto que faz esse campo render. Quando o campo do kurios se junta ao assunto da casa dele, a ação vira profissão e posição.'
+  'Kurios quer dizer "senhor". É o planeta que domina o nascimento, o que tem autoridade sobre quem nasceu (Porfírio). Porfírio diz que o kurios comanda a ação, do alto da acrópole do nascimento. Por isso ele mostra a ação e a ocupação: o que a pessoa faz.',
+  'Os antigos misturavam os nomes oikodespotes, kurios e predominador. Porfírio separa os três, cada um com o seu poder.',
+  'Porfírio dá dois jeitos de achar o kurios.',
+  '<b>Jeito 1, pelo Meio do Céu.</b> Vale o regente do Meio do Céu, se ele estiver em ângulo. Se não estiver, vale o planeta que está no Meio do Céu. Se não houver nenhum, vale o que está se dirigindo ao Meio do Céu. Esse jeito serve a quem tem destaque, e nem todo mapa tem um kurios por ele.',
+  '<b>Jeito 2, pelos candidatos.</b> Faz-se uma lista: o regente do Ascendente, ou o planeta que está nele, na casa dele e no termo dele; o regente da Lua; o regente do Meio do Céu; o regente da Fortuna; o planeta que faz nascer, ocaso ou estação até 7 dias antes ou depois do nascimento; o regente do termo onde ocorreu a sizígia pré-natal. Entre os candidatos, é kurios o mais simpático ao nascimento, o mais oriental, o que está nos próprios lugares e o mais testemunhado, isto é, visto por outros planetas. Esse jeito acha um kurios para todo mapa.'
 ];
 const KU_ANGULARES = [1, 4, 7, 10];
 const kuVe = (sA, sB) => [2, 3, 4, 6].indexOf(Math.min((sA - sB + 12) % 12, (sB - sA + 12) % 12)) >= 0;
 
-/* devolve { quem, linhas: [frases] } ou null. e = entrada do cálculo (asc, mc, pos) */
+/* devolve { quem, linhas: [frases] } ou null: em qual jeito o kurios foi achado e por que ele foi o escolhido. e = entrada do cálculo (asc, mc, pos) */
 function kuExplicar(r, id, metodo, e) {
   const c = r.lista.find(x => x.id === id);
   if (!c) return null;
   const nome = KU_NOMES[id], signo = KU_SIGNOS[c.signo];
-  let casaTxt = `casa ${c.casa}`;
-  if (e && c.casa === 9 && c.signo === kuSigno(e.mc)) casaTxt = 'casa 9, e como é o signo do Meio do Céu vale também como casa 10';
-  const quem = `${nome} em ${signo}, ${casaTxt}`;
+  const quem = `${nome} em ${signo}`;
   const linhas = [];
-
-  /* como foi achado */
-  if (metodo === 'mc' && r.simples) linhas.push(`Achado pelo Meio do Céu: ${r.simples.como}.`);
-  else {
+  if (metodo === 'mc' && r.simples) {
+    linhas.push('Achado pelo jeito 1, o do Meio do Céu.');
+    linhas.push(`Motivo: ${r.simples.como}.`);
+  } else {
+    linhas.push('Achado pelo jeito 2, o dos candidatos.');
     const papeis = c.papeis.map(p => KU_PAPEIS[p.papel] + (p.tipos ? ' (' + p.tipos.join(', ') + ')' : '')).join(', ');
-    const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(' e ') : 'nenhuma dignidade';
-    linhas.push(`Achado pelos candidatos: entrou como ${papeis}. Soma ${c.pontos} ponto${c.pontos === 1 ? '' : 's'} (${dig}).`);
+    linhas.push(`Entrou na lista como: ${papeis}.`);
+    const dig = c.dig.length ? c.dig.map(d => KU_DIGNIDADES[d]).join(', ') : 'nenhuma dignidade';
+    linhas.push(`Dignidades onde está: ${dig} (${c.pontos} ponto${c.pontos === 1 ? '' : 's'}).`);
     const riscados = r.lista.filter(x => x.sobRaios).map(x => KU_NOMES[x.id]);
-    if (riscados.length) linhas.push(`Riscado por estar sob os raios do Sol (a menos de 15°): ${riscados.join(', ')}.`);
-  }
-
-  /* fase */
-  const fase = c.papeis.find(p => p.papel === 'fase');
-  if (fase) linhas.push(`Faz fase até 7 dias do nascimento (${fase.tipos.join(', ')}). A fase intensifica o planeta: ele está em evidência no mapa.`);
-
-  /* o campo e a casa */
-  linhas.push(`O campo da ação é o de ${nome}; a casa ${c.casa} diz o assunto que faz esse campo render.`);
-
-  /* posição */
-  const emAngulo = KU_ANGULARES.indexOf(c.casa) >= 0 || (e && [kuSigno(e.asc), kuSigno(e.mc), (kuSigno(e.asc) + 6) % 12, (kuSigno(e.mc) + 6) % 12].indexOf(c.signo) >= 0);
-  linhas.push(emAngulo ? 'Está em ângulo: ação em evidência.' : 'Não está em ângulo: o kurios age com mais discrição, mas continua valendo (pelos candidatos todo mapa tem um).');
-
-  /* aspectos: vê o Ascendente ou a Lua? (signo inteiro, sem orbe) */
-  if (e) {
-    const sAsc = kuSigno(e.asc), sMoon = kuSigno(e.pos.Moon), vistos = [];
-    if (c.signo === sAsc) vistos.push('está no signo do Ascendente');
-    else if (kuVe(c.signo, sAsc)) vistos.push('vê o Ascendente');
-    if (id !== 'Moon') { if (c.signo === sMoon) vistos.push('está no signo da Lua'); else if (kuVe(c.signo, sMoon)) vistos.push('vê a Lua'); }
-    linhas.push(vistos.length ? `Para julgar: ${vistos.join(' e ')}.` : 'Para julgar: não vê o Ascendente nem a Lua.');
+    if (riscados.length) linhas.push(`Ficaram fora da disputa por estar sob os raios do Sol: ${riscados.join(', ')}.`);
+    const outros = r.lista.filter(x => !x.sobRaios && x.id !== id);
+    if (outros.length && outros.every(x => x.pontos < c.pontos)) linhas.push('Foi o que somou mais pontos entre os candidatos.');
+    else if (c.matutino) linhas.push('Empatou em pontos e venceu por ser o mais oriental (matutino).');
   }
   return { quem, linhas };
 }
@@ -297,20 +282,20 @@ function kuMontarResultado(r) {
   const ex = escolhido ? kuExplicar(r, escolhido, ativoM, kuEntradaAtual) : null;
   const par = 'font-size:13px; line-height:1.5; margin:0 0 8px 14px;';
   const blocoMapa = ex
-    ? `<h3 class="titulo-secao">Neste mapa</h3>
+    ? `<h3 class="titulo-secao">Como foi escolhido</h3>
        <div class="texto-apagado" style="${par} font-weight:700;">${ex.quem}</div>
        ${ex.linhas.map(f => `<div class="texto-apagado" style="${par}">${f}</div>`).join('')}`
-    : `<h3 class="titulo-secao">Neste mapa</h3><div class="texto-apagado" style="${par}">Há empate: toque em um dos planetas acima para dizer qual é o kurios, e o texto aparece.</div>`;
+    : `<h3 class="titulo-secao">Como foi escolhido</h3><div class="texto-apagado" style="${par}">Há empate: toque em um dos planetas acima para dizer qual é o kurios, e o texto aparece.</div>`;
   return `
     <h3 class="titulo-secao">O que é o Kurios</h3>
     <div style="margin-bottom:20px;">${KU_TEXTO_O_QUE_E.map(f => `<div class="texto-apagado" style="${par}">${f}</div>`).join('')}</div>
     <h3 class="titulo-secao">Candidatos</h3>
     <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${r.lista.map(c => kuLinha(c, false)).join('')}</div>
     <h3 class="titulo-secao">Kurios</h3>
-    ${rotulo('pontos', 'Pelos pontos')}
-    <div class="grade-linhas" style="margin-bottom:18px; ${topo}">${linhasPontos}</div>
-    ${rotulo('mc', 'Pelo Meio do Céu')}
-    <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${linhasMc}</div>
+    ${rotulo('mc', 'Jeito 1: pelo Meio do Céu')}
+    <div class="grade-linhas" style="margin-bottom:18px; ${topo}">${linhasMc}</div>
+    ${rotulo('pontos', 'Jeito 2: pelos candidatos')}
+    <div class="grade-linhas" style="margin-bottom:22px; ${topo}">${linhasPontos}</div>
     ${blocoMapa}`;
 }
 
