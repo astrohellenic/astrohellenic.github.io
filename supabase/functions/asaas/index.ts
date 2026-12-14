@@ -1,5 +1,6 @@
 // Edge Function do Supabase: cobrança dos planos pelo Asaas (assinatura mensal).
 // - POST ?acao=assinar  (com o login da pessoa): cria o cliente e a assinatura no Asaas e devolve o link de pagamento.
+// - POST ?acao=cancelar (com o login): cancela a assinatura no Asaas e volta pro Básico.
 // - POST ?acao=aviso    (chamado pelo Asaas, webhook): pagou -> sobe o plano; atrasou/cancelou -> volta pro Básico.
 // Segredos (Supabase → Edge Functions → Secrets): ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN. "Verify JWT" desligado.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -39,12 +40,14 @@ async function assinar(req: Request) {
   const p = PLANOS[plano];
   if (!p) return resp({ erro: 'Plano inválido.' }, 400);
   const cpfLimpo = String(cpf || '').replace(/\D/g, '');
-  if (cpfLimpo.length !== 11 && cpfLimpo.length !== 14) return resp({ erro: 'Informe o CPF (ou CNPJ) para a cobrança.' }, 400);
-
-  const { data: perfil } = await db.from('perfis').select('nivel, asaas_customer_id').eq('user_id', u.user.id).maybeSingle();
+  const { data: perfil } = await db.from('perfis').select('nivel, asaas_customer_id, asaas_subscription_id').eq('user_id', u.user.id).maybeSingle();
   if (perfil && perfil.nivel === 'admin') return resp({ erro: 'Conta administradora não precisa assinar.' }, 400);
 
   let cliente = perfil && perfil.asaas_customer_id;
+  if (!cliente && cpfLimpo.length !== 11 && cpfLimpo.length !== 14) return resp({ erro: 'Informe o CPF (ou CNPJ) para a cobrança.' }, 400);
+  if (perfil && perfil.asaas_subscription_id && perfil.nivel !== 'basico') { // troca de plano: encerra a assinatura anterior
+    try { await asaas('/subscriptions/' + perfil.asaas_subscription_id, 'DELETE'); } catch (_) { /* já cancelada */ }
+  }
   if (!cliente) {
     const c = await asaas('/customers', 'POST', { name: u.user.email, email: u.user.email, cpfCnpj: cpfLimpo, externalReference: u.user.id });
     cliente = c.id;
@@ -60,6 +63,18 @@ async function assinar(req: Request) {
   const link = pg.data && pg.data[0] && pg.data[0].invoiceUrl;
   if (!link) return resp({ erro: 'Assinatura criada, mas o link de pagamento não veio. Tente de novo.' }, 502);
   return resp({ url: link });
+}
+
+async function cancelar(req: Request) {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer /i, '');
+  const db = admin();
+  const { data: u } = await db.auth.getUser(token);
+  if (!u || !u.user) return resp({ erro: 'Entre na sua conta.' }, 401);
+  const { data: perfil } = await db.from('perfis').select('nivel, asaas_subscription_id').eq('user_id', u.user.id).maybeSingle();
+  if (!perfil || perfil.nivel === 'admin') return resp({ erro: 'Nada para cancelar.' }, 400);
+  if (perfil.asaas_subscription_id) await asaas('/subscriptions/' + perfil.asaas_subscription_id, 'DELETE');
+  await db.from('perfis').update({ nivel: 'basico' }).eq('user_id', u.user.id);
+  return resp({ ok: true });
 }
 
 async function aviso(req: Request) {
@@ -84,6 +99,7 @@ Deno.serve(async (req) => {
   try {
     const acao = new URL(req.url).searchParams.get('acao');
     if (acao === 'assinar') return await assinar(req);
+    if (acao === 'cancelar') return await cancelar(req);
     if (acao === 'aviso') return await aviso(req);
     return resp({ erro: 'ação desconhecida' }, 400);
   } catch (e) {

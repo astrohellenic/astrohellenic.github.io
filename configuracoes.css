@@ -242,3 +242,12 @@
 /* Quando o cartão termina numa lista de opções (ou num campo com linha embaixo), a linha dela já fecha o cartão: o cartão não leva outra linha, nem o espaço até ela. */
 .cfg-card:has(> .cfg-opcoes:last-child), .cfg-card:has(textarea:last-child) { border-bottom: 0; padding-bottom: 0; }
 .cfg-opcao-icone img { outline: 1px solid var(--azul-egipcio-claro); outline-offset: 0; }
+
+/* Assinatura (página de vendas do plano) */
+.cfg-plano-topo { display: flex; align-items: center; gap: 16px; }
+.cfg-plano-coroa { color: var(--terracota); display: inline-flex; }
+.cfg-plano-selo { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--terracota); border-radius: 999px; font-size: 10px; letter-spacing: .08em; vertical-align: middle; }
+.cfg-plano-preco { font-size: 28px; margin: 4px 0 10px; }
+.cfg-plano-preco span { font-size: 12px; opacity: .8; }
+.cfg-plano-lista { margin: 0 0 14px; padding-left: 18px; font-size: 12px; line-height: 1.7; }
+.cfg-plano-destaque .cfg-card-titulo { color: var(--terracota); }
