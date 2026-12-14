@@ -49,11 +49,6 @@
   <h2 id="formTitulo">Dados para Atendimento</h2>
   <p id="formAviso" style="display:none; text-align:center; font-size:13px; margin:-8px 0 16px 0;"></p>
   <p id="indicadorPagina" class="pagina-indicador" style="display:none;"></p>
-  <div id="clienteConhecido" style="display:none; text-align:center;">
-    <p id="conhecidoTexto" style="margin:0 0 16px 0;"></p>
-    <button type="button" class="btn-submit" id="btnConhecidoContinuar">Continuar</button>
-    <p style="margin:14px 0 0 0;"><a href="#" id="btnConhecidoMudou" style="font-size:13px;">Meus dados mudaram</a></p>
-  </div>
   <form id="clientForm" onsubmit="event.preventDefault(); abrirConfirmacao();">
     <div class="form-group">
       <label for="nome">Nome Completo</label>
@@ -300,63 +295,6 @@
 
   document.addEventListener('DOMContentLoaded', () => { if (modoSinastria) aplicarEtapa('A'); });
 
-  /* CLIENTE QUE JÁ TEM CADASTRO: se o e-mail do link (&email=...) já é de um cliente desse astrólogo (e ele não tem horário futuro), o formulário pula os dados de nascimento.
-     Os dados do cliente nunca aparecem na tela: o servidor só devolve o código do cadastro. Qualquer erro = formulário normal. */
-  /* O cliente é reconhecido pelo e-mail de DOIS jeitos: o que vem no link (&email=...) e o que a pessoa digita no campo E-mail.
-     A busca (cliente_por_email) acha o cadastro pelo e-mail em qualquer caso, tenha ou não horário futuro. Se achar, não pede os dados de novo e não cria cadastro novo. */
-  let emailJaRecusado = '';
-  async function acharClientePorEmail(email) {
-    try {
-      const r = await supabaseClient.rpc('cliente_por_email', { p_user: ownerId, p_email: email });
-      if (!r.error && r.data) return String(r.data);
-      if (!r.error) return null;
-    } catch (e) { /* cai para a função antiga */ }
-    try {
-      const r2 = await supabaseClient.rpc('cliente_conhecido', { p_user: ownerId, p_email: email });
-      if (!r2.error && r2.data) return String(r2.data);
-    } catch (e) { /* sem a função ou sem rede: formulário normal */ }
-    return null;
-  }
-  async function verificarClienteConhecido(email) {
-    email = (email || '').trim();
-    if (modoSinastria || modoRetificacao || !ownerId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
-    if (email.toLowerCase() === emailJaRecusado) return;
-    const idConhecido = await acharClientePorEmail(email);
-    if (!idConhecido) return;
-    const nomeDigitado = (document.getElementById('nome').value || urlParams.get('nome') || '').trim();
-    const primeiroNome = nomeDigitado.split(' ')[0];
-    document.getElementById('conhecidoTexto').textContent = (primeiroNome ? 'Olá, ' + primeiroNome + '! ' : '') + 'Já temos os seus dados de nascimento.';
-    document.getElementById('clientForm').style.display = 'none';
-    document.getElementById('clienteConhecido').style.display = 'block';
-    document.getElementById('btnConhecidoMudou').onclick = (ev) => {
-      ev.preventDefault();
-      emailJaRecusado = email.toLowerCase();
-      document.getElementById('clienteConhecido').style.display = 'none';
-      document.getElementById('clientForm').style.display = '';
-    };
-    /* cliente que já tem cadastro vai direto pra frente (agenda ou o que vier depois), sem tela de confirmação; se der erro, os botões voltam */
-    const btnContinuar = document.getElementById('btnConhecidoContinuar'), linkMudou = document.getElementById('btnConhecidoMudou');
-    const textoOriginal = document.getElementById('conhecidoTexto').textContent;
-    const seguir = async () => {
-      btnContinuar.style.display = 'none'; linkMudou.parentNode.style.display = 'none';
-      document.getElementById('conhecidoTexto').textContent = textoOriginal + ' Continuando...';
-      try { await concluirEnvio(idConhecido, nomeDigitado); }
-      catch (e) {
-        document.getElementById('conhecidoTexto').textContent = textoOriginal;
-        btnContinuar.style.display = ''; linkMudou.parentNode.style.display = '';
-        alert('Erro de conexão. Tente de novo.');
-      }
-    };
-    btnContinuar.onclick = seguir;
-    seguir();
-  }
-  document.addEventListener('DOMContentLoaded', () => {
-    verificarClienteConhecido(urlParams.get('email'));
-    const campoEmail = document.getElementById('email');
-    campoEmail.addEventListener('change', () => verificarClienteConhecido(campoEmail.value));
-    campoEmail.addEventListener('blur', () => verificarClienteConhecido(campoEmail.value));
-  });
-
   /* PREENCHE nome, WhatsApp e e-mail se vierem no link (&nome=...&whatsapp=...&email=...), pra quem já digitou isso antes (ex.: no checkout do site do astrólogo) não digitar de novo */
   document.addEventListener('DOMContentLoaded', () => {
     ['nome', 'whatsapp', 'email'].forEach(campo => {
@@ -394,7 +332,6 @@
   async function abrirPaginaFatos() {
     const msg = (html) => { const el = document.getElementById('fatosMensagem'); el.innerHTML = html; el.style.display = 'block'; };
     document.getElementById('clientForm').style.display = 'none';
-    document.getElementById('clienteConhecido').style.display = 'none';
     document.getElementById('formAviso').style.display = 'none';
     document.getElementById('formTitulo').innerText = 'Retificação de horário';
     const ind = document.getElementById('indicadorPagina');
@@ -657,11 +594,6 @@
     };
 
     try {
-      /* Última trava: se o e-mail já é de um cliente (e ela não escolheu "meus dados mudaram"), usa o cadastro que já existe, nunca cria outro. */
-      if (!modoSinastria && !modoRetificacao && payload.email && payload.email.toLowerCase() !== emailJaRecusado) {
-        const idExistente = await acharClientePorEmail(payload.email);
-        if (idExistente) { fecharConfirmacao(); await concluirEnvio(idExistente, payload.nome); return; }
-      }
       /* O servidor grava o mapa E dispara o webhook (o endereço do webhook não passa mais pelo navegador). */
       /* Sinastria: grava A e B juntos (código 0157 A / 0157 B, calculado no servidor). Devolve o id do A. */
       const resposta = modoSinastria
