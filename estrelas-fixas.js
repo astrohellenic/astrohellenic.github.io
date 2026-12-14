@@ -310,8 +310,9 @@ function iniciarModuloEstrelas() {
         <div style="text-align:center; margin-bottom:8px;"><span class="selo">ferramenta de teste</span></div>
         ${(typeof montarCabecalhoMandalaImagemHTML === 'function' && typeof currentCalculatedData !== 'undefined' && currentCalculatedData) ? montarCabecalhoMandalaImagemHTML(currentCalculatedData, null, { tintaSobreFolha: true }) : ''}
         <hr class="divisa">
+        <style>#efResultado .grade-linhas:last-child > :last-child { border-bottom: 0; }</style>
         <div id="efResultado"></div>
-        <hr class="divisa-fim">
+        <hr class="divisa-fim" style="margin-top:0;">
       </div>
     </div>`;
   efUltimo = null;
