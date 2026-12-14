@@ -1105,3 +1105,8 @@ Nos textos de Valens só a Fortuna tem casas contadas a partir dela (a casa 11, 
 
 ## ENTREGAR O SERVIÇO INTEIRO, NÃO PELA METADE (14/12/2026) — bronca dele
 A cobrança (`assinarPlano`) foi entregue só com "assinar", sem cancelar nem trocar de plano. Ele só descobriu depois e teve que voltar, reclamar e mexer no Supabase de novo. **Antes de dizer "pronto", pensar no ciclo completo da coisa e entregar tudo junto:** assinatura = assinar, trocar de plano, cancelar, o que acontece depois; cadastro = criar, editar, apagar. Se algo depende de ele mexer no Supabase/Vercel, juntar TUDO o que ele precisa fazer numa vez só, no mesmo aviso. A função de cobrança é `supabase/functions/asaas/index.ts` (no Supabase se chama `dynamic-task`) e já traz `assinar`, `cancelar` e `aviso`.
+
+## PROIBIDO AFIRMAR O QUE FOI DEDUZIDO (14/12/2026) — ordem dele, vale acima de qualquer outra, em TODA conversa
+**Nunca afirmar como fato algo que eu deduzi.** Só afirmo o que vi no código, nos dados ou na tela. Não existe "deve ter sido", "provavelmente foi", "a causa foi" sem ter visto. Caso concreto (14/12/2026): uma cliente antiga (código 133) entrou como 164; eu disse que a busca "respondeu não" e culpei "horário futuro" sem ter visto o link, o cadastro nem a resposta do banco, e ele só podia perder tempo com isso (a cliente nem tinha horário).
+- Se não vi, digo "não sei" e peço só o que falta para ver (o link, o cadastro, o dado). Não invento explicação para parecer que sei.
+- Pergunta sobre "por que aconteceu" = olhar o que existe e dizer o que se vê; o que não dá para ver, dizer que não dá.
