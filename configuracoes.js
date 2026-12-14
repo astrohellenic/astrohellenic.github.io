@@ -1617,7 +1617,10 @@ async function chamarFuncaoPlano(acao, corpo) {
     body: JSON.stringify(corpo || {})
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.erro || ('Não deu certo (' + r.status + ').'));
+  if (!r.ok) {
+    if (j.erro === 'ação desconhecida') throw new Error('Esta opção ainda não está disponível. Tente de novo mais tarde.');
+    throw new Error(j.erro || ('Não deu certo (' + r.status + ').'));
+  }
   return j;
 }
 async function assinarPlano(plano) {
