@@ -360,6 +360,7 @@ async function carregarNivelPlano(userId) {
     try { localStorage.setItem('astro_nivel_plano', window.nivelPlano); } catch (e) {} // só para o próximo carregamento abrir já no tema certo (Básico = Papiro), sem piscar outro tema
   } catch (e) { return; }
   aplicarVisibilidadeFerramentasAdmin();
+  if (typeof atualizarBannerPlano === 'function') atualizarBannerPlano();
   // Quem é do plano Básico e estava com um tema do Essencial (escolhido antes do bloqueio) volta pro Claro.
   aplicarLimiteEstiloPlanetas();
   if (!aneisLiberadoNoPlano('decanos') || !lotesLiberadoNoPlano('venus')) reRenderizarModuloAtivo(); // Básico: a mandala só mostra os termos (a escolha guardada não é apagada)

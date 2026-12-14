@@ -251,3 +251,8 @@
 .cfg-plano-preco span { font-size: 12px; opacity: .8; }
 .cfg-plano-lista { margin: 0 0 14px; padding-left: 18px; font-size: 12px; line-height: 1.7; }
 .cfg-plano-destaque .cfg-card-titulo { color: var(--terracota); }
+
+/* Faixa do plano Básico (tela principal) */
+#banner-plano { flex-shrink: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 4px 8px; border-bottom: 1px solid var(--azul-egipcio-claro); font-size: 12px; }
+#banner-plano .banner-plano-texto { flex: 1 1 260px; min-width: 0; }
+#banner-plano .banner-plano-fechar { font-size: 20px; line-height: 1; }

@@ -8,7 +8,7 @@
     <script src="moldura.js?v=20261109a"></script>
     <link rel="stylesheet" href="componentes.css?v=20261207c">
     <link rel="stylesheet" href="tipografia.css?v=20261106d">
-    <link rel="stylesheet" href="configuracoes.css?v=20261214a">
+    <link rel="stylesheet" href="configuracoes.css?v=20261214b">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Astro Hellenic</title>
@@ -942,6 +942,13 @@ body {
             </div>
             </div>
             
+            <!-- FAIXA DO PLANO (só no Básico; ver atualizarBannerPlano em configuracoes.js) -->
+            <div id="banner-plano" style="display:none">
+                <span class="banner-plano-texto">Você está no plano Básico (2 mapas). Assine o Essencial e libere todos os temas, ícones esféricos e até 10 mapas.</span>
+                <button type="button" class="botao-texto" onclick="abrirConfiguracoes('plano')">Conhecer os planos</button>
+                <button type="button" class="botao-icone banner-plano-fechar" onclick="fecharBannerPlano()" aria-label="Fechar">×</button>
+            </div>
+
        <!-- RENDERIZADOR DA MANDALA -->
             <div id="mandala-container">
                 <div id="loadingSpinner" style="color: #d4af37; font-size: 13px; font-weight: 600; text-align: center;">
@@ -1131,7 +1138,7 @@ body {
 <script src="papiro.js?v=20261112a"></script>
 <script src="fontes-imagem.js?v=20261106a"></script>
 <script src="dialogos.js?v=20261010f"></script>
-<script src="supabase.js?v=20261212b"></script>
+<script src="supabase.js?v=20261214a"></script>
 <script src="importacao.js?v=20261027a"></script>
 <script src="planetIcons.js?v=20261208b"></script>
 <script src="matrizVisibilidade.js?v=20261106zu"></script>
@@ -1163,7 +1170,7 @@ body {
 <script src="papiro-folha.js?v=20261005a"></script>
 <script src="relatorio.js?v=20261208a"></script>
 <script src="agendamento.js?v=20261106c"></script>
-<script src="configuracoes.js?v=20261214a"></script>
+<script src="configuracoes.js?v=20261214b"></script>
 <script src="financeiro.js?v=20261106f"></script>
 <script src="laser.js?v=20261110b"></script>
 

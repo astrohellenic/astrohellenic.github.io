@@ -1639,6 +1639,7 @@ async function cancelarAssinatura() {
     await chamarFuncaoPlano('cancelar');
     window.nivelPlano = 'basico';
     try { localStorage.setItem('astro_nivel_plano', 'basico'); } catch (e) {}
+    atualizarBannerPlano();
     atualizarTelaConfiguracoes();
   } catch (e) {
     if (erro) erro.textContent = e.message;
@@ -1646,3 +1647,19 @@ async function cancelarAssinatura() {
 }
 window.cancelarAssinatura = cancelarAssinatura;
 window.assinarPlano = assinarPlano;
+
+
+/* FAIXA DO PLANO: aparece na tela principal só para o plano Básico (já carregado); fechar vale até fechar a aba. */
+function atualizarBannerPlano() {
+  const el = document.getElementById('banner-plano');
+  if (!el) return;
+  let fechado = false;
+  try { fechado = sessionStorage.getItem('astro_banner_plano_fechado') === '1'; } catch (e) {}
+  el.style.display = (window.nivelPlano === 'basico' && !fechado) ? 'flex' : 'none';
+}
+function fecharBannerPlano() {
+  try { sessionStorage.setItem('astro_banner_plano_fechado', '1'); } catch (e) {}
+  atualizarBannerPlano();
+}
+window.atualizarBannerPlano = atualizarBannerPlano;
+window.fecharBannerPlano = fecharBannerPlano;
