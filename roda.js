@@ -489,7 +489,7 @@ function desenharRodaSVG(o) {
   let metadeLarguraEstrela = 0;
   estrelasMarcadas.forEach(est => {
     const r = (estiloRoda.raioDestaque || 498) + 14 + Math.min(Math.abs(est.lat || 0) * PX_LAT_ESTRELA, 50), p = polarToCart(0, 0, r, angEstrelaDe(est));
-    if (Math.abs(p.x) / r > 0.35) metadeLarguraEstrela = Math.max(metadeLarguraEstrela, Math.abs(p.x) + 12 + largNomeEstrela(est) + 10);
+    metadeLarguraEstrela = Math.max(metadeLarguraEstrela, Math.abs(p.x) + 12 + largNomeEstrela(est) + 10);
   });
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
@@ -517,7 +517,7 @@ function desenharRodaSVG(o) {
      varia de tamanho por mapa) pode passar dos 480px de raio e ser cortado
      nas laterais pelo próprio SVG, antes mesmo de chegar no navegador —
      nunca menor que 960 (largura original), só cresce quando precisa. */
-  const cx = ferr ? R_canvasFerr : Math.max(480, R_Ceu + margemVertical, metadeLarguraEstrela);
+  const cx = ferr ? R_canvasFerr : Math.max(480, R_Ceu + margemVertical);
   const width = cx * 2, height = ferr ? width : headerY + headerH + headerGapBottom;
   // Tema Céu: os anéis de termos (fora) e dodecatemória (dentro) ficam logo ABAIXO da faixa dos
   // signos (que começa no raio 282); os lotes ficam abaixo deles e a Terra no centro.
@@ -1227,9 +1227,12 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
     // O nome e o grau ficam ao lado da estrela, no sentido oposto à roda, na horizontal. Uma cor só, sem contorno.
     const dx = (pE.x - cx) / rEst, dy = (pE.y - cy) / rEst;
-    const anc = dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle';
-    const tx = pE.x + (dx > 0.35 ? 12 : dx < -0.35 ? -12 : 0);
-    const ty = pE.y + (Math.abs(dx) > 0.55 ? 5 : (dy < -0.35 ? -26 : dy > 0.35 ? 22 : 5));
+    // Do lado de fora da roda; se o nome não cabe na tela desse lado, vai para o outro lado da estrela (a tela não muda de tamanho).
+    const larg = largNomeEstrela(est) - 2;
+    const paraDireita = dx >= 0 ? (pE.x + 12 + larg <= cx * 2 - 4 || pE.x - 12 - larg < 4) : (pE.x - 12 - larg < 4 && pE.x + 12 + larg <= cx * 2 - 4);
+    const anc = paraDireita ? 'start' : 'end';
+    const tx = pE.x + (paraDireita ? 12 : -12);
+    const ty = pE.y + 5;
     const claro = temaCeu && ceuParams && ceuParams.dia > 0.5 && ty < cy;
     const corTxt = temaCeu ? (claro ? '#0b1d4d' : '#fffbe9') : tinta.inkForte;
     svg += `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="3.4" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}"/>${temaCeu ? `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="7" fill="#fff6d8" opacity="0.28"/>` : ''}
