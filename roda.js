@@ -1242,9 +1242,27 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     const atr2 = `font-size="${fs.toFixed(1)}" font-weight="800" fill="${corTxt}"`;
     const anc = lado > 0 ? 'start' : 'end', tx = pE.x + lado * 9;
     const tyy = pE.y + fs * 0.3;
-    const rotulo = doisLinhas
+    let rotulo = doisLinhas
       ? `<text x="${tx.toFixed(1)}" y="${tyy.toFixed(1)}" text-anchor="${anc}" ${atr2}>${est.nome}</text><text x="${tx.toFixed(1)}" y="${(tyy + fs * 1.1).toFixed(1)}" text-anchor="${anc}" ${atr2}>${grauTxt}</text>`
       : `<text x="${tx.toFixed(1)}" y="${tyy.toFixed(1)}" text-anchor="${anc}" ${atr2}>${est.nome} ${grauTxt}</text>`;
+    // Nos lados (Ascendente/Descendente) a margem ao lado do ponto é fina demais: o nome sobe ou desce, ainda na horizontal e fora da roda, onde o canto da imagem tem espaço, ligado ao ponto por um fio.
+    if (fs < 13) {
+      const fl = 14, larg = Math.max(est.nome.length, grauTxt.length) * 0.7 * fl, alt = fl * 2.2;
+      const x1 = lado > 0 ? cx * 2 - 6 : 6 + larg, x0 = x1 - larg; // texto encostado na borda da imagem
+      let achou = null;
+      for (let d = 0; d <= cy && !achou; d += 4) for (const sg of [1, -1]) {
+        const yc = pE.y + sg * d, ya = yc - fl, yb = ya + alt;
+        if (ya < 2 || yb > headerY - 2) continue;
+        // os 4 cantos do texto têm que ficar fora da roda (borda + folga)
+        const fora = [[x0, ya], [x1, ya], [x0, yb], [x1, yb]].every(([qx, qy]) => Math.hypot(qx - cx, qy - cy) > rBorda + 8);
+        if (fora) { achou = { yc }; break; }
+      }
+      if (achou) {
+        const txx = lado > 0 ? x0 : x1, ancL = lado > 0 ? 'start' : 'end', atr3 = `font-size="${fl}" font-weight="800" fill="${corTxt}"`;
+        const lx = lado > 0 ? x0 - 3 : x1 + 3;
+        rotulo = `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${(achou.yc - fl * 0.3).toFixed(1)}" stroke="${corTxt}" stroke-width="0.8"/><text x="${txx.toFixed(1)}" y="${achou.yc.toFixed(1)}" text-anchor="${ancL}" ${atr3}>${est.nome}</text><text x="${txx.toFixed(1)}" y="${(achou.yc + fl * 1.1).toFixed(1)}" text-anchor="${ancL}" ${atr3}>${grauTxt}</text>`;
+      }
+    }
     svg += `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="3.4" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}"/>${temaCeu ? `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="7" fill="#fff6d8" opacity="0.28"/>` : ''}${rotulo}`;
   });
 
