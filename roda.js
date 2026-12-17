@@ -485,12 +485,6 @@ function desenharRodaSVG(o) {
     return ang;
   };
   const largNomeEstrela = est => Math.max(est.nome.length * 11.5, 70) + 14;
-  // O nome fica ao lado da estrela, para fora da roda: a tela cresce só o que o nome precisa para caber desse lado.
-  let metadeLarguraEstrela = 0;
-  estrelasMarcadas.forEach(est => {
-    const r = (estiloRoda.raioDestaque || 498) + 14 + Math.min(Math.abs(est.lat || 0) * PX_LAT_ESTRELA, 50), p = polarToCart(0, 0, r, angEstrelaDe(est));
-    if (Math.abs(p.x) / r > 0.35) metadeLarguraEstrela = Math.max(metadeLarguraEstrela, Math.abs(p.x) + 12 + largNomeEstrela(est) + 10); // só estrela nos lados precisa de largura; em cima e embaixo a tela não muda
-  });
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
   /* Rotação do céu/espaço junto com o botão "casa 1" (ASC ou um lote): o
@@ -1241,10 +1235,16 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     const corTxt = temaCeu ? (claro ? '#0b1d4d' : '#fffbe9') : tinta.inkForte;
     const atr = `font-size="18" font-weight="800" fill="${corTxt}"`;
     const grauTxt = formatDegMin(est.lon % 30);
-    const anc = lado > 0 ? 'start' : 'end', tx = pE.x + lado * 12;
+    // A tela não muda de tamanho: a letra só diminui o que for preciso para o nome caber do lado de fora da roda.
+    const sobra = lado > 0 ? cx * 2 - 4 - (pE.x + 9) : pE.x - 9 - 4;
+    const nChar = doisLinhas ? Math.max(est.nome.length, grauTxt.length) : est.nome.length + 1 + grauTxt.length;
+    const fs = Math.max(8, Math.min(18, sobra / (nChar * 0.7)));
+    const atr2 = `font-size="${fs.toFixed(1)}" font-weight="800" fill="${corTxt}"`;
+    const anc = lado > 0 ? 'start' : 'end', tx = pE.x + lado * 9;
+    const tyy = pE.y + fs * 0.3;
     const rotulo = doisLinhas
-      ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" ${atr}>${est.nome}</text><text x="${tx.toFixed(1)}" y="${(ty + 20).toFixed(1)}" text-anchor="${anc}" ${atr}>${grauTxt}</text>`
-      : `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" ${atr}>${est.nome} ${grauTxt}</text>`;
+      ? `<text x="${tx.toFixed(1)}" y="${tyy.toFixed(1)}" text-anchor="${anc}" ${atr2}>${est.nome}</text><text x="${tx.toFixed(1)}" y="${(tyy + fs * 1.1).toFixed(1)}" text-anchor="${anc}" ${atr2}>${grauTxt}</text>`
+      : `<text x="${tx.toFixed(1)}" y="${tyy.toFixed(1)}" text-anchor="${anc}" ${atr2}>${est.nome} ${grauTxt}</text>`;
     svg += `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="3.4" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}"/>${temaCeu ? `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="7" fill="#fff6d8" opacity="0.28"/>` : ''}${rotulo}`;
   });
 
