@@ -489,7 +489,7 @@ function desenharRodaSVG(o) {
   let metadeLarguraEstrela = 0;
   estrelasMarcadas.forEach(est => {
     const r = (estiloRoda.raioDestaque || 498) + 14 + Math.min(Math.abs(est.lat || 0) * PX_LAT_ESTRELA, 50), p = polarToCart(0, 0, r, angEstrelaDe(est));
-    metadeLarguraEstrela = Math.max(metadeLarguraEstrela, Math.abs(p.x) + 12 + largNomeEstrela(est) + 10);
+    if (Math.abs(p.x) / r > 0.35) metadeLarguraEstrela = Math.max(metadeLarguraEstrela, Math.abs(p.x) + 12 + largNomeEstrela(est) + 10); // só estrela nos lados precisa de largura; em cima e embaixo a tela não muda
   });
   const R_Ceu = maxRaioItens + 20; // folga visual (ícone + rótulo de grau)
 
@@ -1234,31 +1234,17 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
     // O nome e o grau ficam ao lado da estrela, no sentido oposto à roda, na horizontal. Uma cor só, sem contorno.
     const dx = (pE.x - cx) / rEst, dy = (pE.y - cy) / rEst;
-    // Sempre do lado de FORA da roda (nunca por cima dela). Se na horizontal não cabe nesse lado (estrela nos lados, Ascendente/Descendente), o texto fica em pé, rente à borda da imagem.
-    const larg = largNomeEstrela(est) - 2;
+    // Sempre do lado de FORA da roda (nunca por cima dela). Sempre na horizontal.
     const lado = dx >= 0 ? 1 : -1;
-    const sobra = lado > 0 ? cx * 2 - 4 - (pE.x + 12) : pE.x - 12 - 4;
-    const precisa = doisLinhas ? larg : (est.nome.length + 8) * 10.5;
     const ty = pE.y + 5;
     const claro = temaCeu && ceuParams && ceuParams.dia > 0.5 && ty < cy;
     const corTxt = temaCeu ? (claro ? '#0b1d4d' : '#fffbe9') : tinta.inkForte;
     const atr = `font-size="18" font-weight="800" fill="${corTxt}"`;
     const grauTxt = formatDegMin(est.lon % 30);
-    let rotulo;
-    if (sobra >= precisa) {
-      const anc = lado > 0 ? 'start' : 'end', tx = pE.x + lado * 12;
-      rotulo = doisLinhas
-        ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" ${atr}>${est.nome}</text><text x="${tx.toFixed(1)}" y="${(ty + 20).toFixed(1)}" text-anchor="${anc}" ${atr}>${grauTxt}</text>`
-        : `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" ${atr}>${est.nome} ${grauTxt}</text>`;
-    } else {
-      // em pé: à esquerda lê de baixo para cima, à direita de cima para baixo; estende-se para o lado do eixo horizontal (fica dentro da imagem)
-      const acima = pE.y >= cy;
-      const rot = lado > 0 ? 90 : -90;
-      const bx = pE.x + (lado > 0 ? -6 : 6);
-      const y0 = acima ? pE.y - 12 : pE.y + 12;
-      const anc = lado > 0 ? (acima ? 'end' : 'start') : (acima ? 'start' : 'end');
-      rotulo = `<text transform="translate(${bx.toFixed(1)},${y0.toFixed(1)}) rotate(${rot})" x="0" y="0" text-anchor="${anc}" ${atr}>${est.nome} ${grauTxt}</text>`;
-    }
+    const anc = lado > 0 ? 'start' : 'end', tx = pE.x + lado * 12;
+    const rotulo = doisLinhas
+      ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" ${atr}>${est.nome}</text><text x="${tx.toFixed(1)}" y="${(ty + 20).toFixed(1)}" text-anchor="${anc}" ${atr}>${grauTxt}</text>`
+      : `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" ${atr}>${est.nome} ${grauTxt}</text>`;
     svg += `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="3.4" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}"/>${temaCeu ? `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="7" fill="#fff6d8" opacity="0.28"/>` : ''}${rotulo}`;
   });
 
