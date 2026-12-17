@@ -1220,8 +1220,15 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
   estrelasMarcadas.forEach(est => {
     const rBorda = estiloRoda.raioDestaque || 498;
     const raioEstrelaFora = raioEstrelaDe(est);
-    const rEst = raioEstrelaFora;
-    const pE = polarToCart(cx, cy, rEst, angEstrelaDe(est));
+    // O ponto e o nome (2 linhas ao lado) têm que caber na área da roda, acima do cabeçalho: se a latitude da estrela a jogaria para fora, ela chega mais perto da roda, nunca para dentro dela.
+    const angE = angEstrelaDe(est);
+    let rEst = raioEstrelaFora;
+    const cabe = (r, baixo) => { const q = polarToCart(cx, cy, r, angE); return q.y - 12 >= 2 && q.y + baixo <= headerY - 2 && q.x >= 8 && q.x <= cx * 2 - 8; };
+    const rMin = rBorda + 14;
+    let doisLinhas = true;
+    while (rEst > rMin && !cabe(rEst, 30)) rEst -= 2;
+    if (!cabe(rEst, 30)) { doisLinhas = false; rEst = Math.max(rMin, raioEstrelaFora); while (rEst > rMin && !cabe(rEst, 10)) rEst -= 2; } // sem altura para duas linhas (ponto embaixo): nome e grau na mesma linha
+    const pE = polarToCart(cx, cy, rEst, angE);
     // O traço da estrela vai até a borda da roda, no grau dela, como o dos planetas.
     const pL = polarToCart(cx, cy, (inv ? aBordaDentro : R[estiloRoda.fioPlanetaDe]) || rBorda, eclToScreenAngle(est.lon, house1RefAbs)); // onde chega o fio dos planetas: a régua de graus do anel dos termos
     svg += `<line x1="${pE.x.toFixed(1)}" y1="${pE.y.toFixed(1)}" x2="${pL.x.toFixed(1)}" y2="${pL.y.toFixed(1)}" stroke="${epoca ? PRETO_TINTA : (temaCeu ? '#fffbe9' : tinta.inkForte)}" stroke-width="1.2"/>`;
@@ -1236,8 +1243,9 @@ else if (diff === 2) col = tinta.aspectoSextil; // Sextil (azul egípcio claro)
     const claro = temaCeu && ceuParams && ceuParams.dia > 0.5 && ty < cy;
     const corTxt = temaCeu ? (claro ? '#0b1d4d' : '#fffbe9') : tinta.inkForte;
     svg += `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="3.4" fill="${temaCeu ? '#fffbe9' : tinta.inkForte}"/>${temaCeu ? `<circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="7" fill="#fff6d8" opacity="0.28"/>` : ''}
-      <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${est.nome}</text>
-      <text x="${tx.toFixed(1)}" y="${(ty + 20).toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${formatDegMin(est.lon % 30)}</text>`;
+      ${doisLinhas
+        ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${est.nome}</text><text x="${tx.toFixed(1)}" y="${(ty + 20).toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${formatDegMin(est.lon % 30)}</text>`
+        : `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" font-size="18" font-weight="800" fill="${corTxt}">${est.nome} ${formatDegMin(est.lon % 30)}</text>`}`;
   });
 
   /* COROAS sobre o regente de cada signo destacado (Profecção: uma; Liberação: uma por regente, com o número dos níveis em cima). */
