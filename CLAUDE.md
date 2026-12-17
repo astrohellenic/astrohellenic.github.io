@@ -1110,3 +1110,10 @@ A cobrança (`assinarPlano`) foi entregue só com "assinar", sem cancelar nem tr
 **Nunca afirmar como fato algo que eu deduzi.** Só afirmo o que vi no código, nos dados ou na tela. Não existe "deve ter sido", "provavelmente foi", "a causa foi" sem ter visto. Caso concreto (14/12/2026): uma cliente antiga (código 133) entrou como 164; eu disse que a busca "respondeu não" e culpei "horário futuro" sem ter visto o link, o cadastro nem a resposta do banco, e ele só podia perder tempo com isso (a cliente nem tinha horário).
 - Se não vi, digo "não sei" e peço só o que falta para ver (o link, o cadastro, o dado). Não invento explicação para parecer que sei.
 - Pergunta sobre "por que aconteceu" = olhar o que existe e dizer o que se vê; o que não dá para ver, dizer que não dá.
+
+## Estrela fixa na mandala: regras dele (17/12/2026) — vale para TODA estrela, em TODA mandala (`roda.js`, bloco `estrelasMarcadas`)
+- **O tamanho da mandala NUNCA muda por causa de estrela.** Nada de aumentar o canvas/largura/altura para a estrela caber.
+- **Nome e grau SEMPRE na horizontal** (deitados), do lado de FORA da roda, **nunca por cima da mandala e NUNCA em pé** (nada de texto girado).
+- **Uma cor só, sem contorno.** O traço vai até o grau verdadeiro da estrela (mesmo círculo em que terminam os traços dos planetas); não ao ângulo, não ao grau que a acompanha.
+- **Tem que caber em TODOS os lados**: Meio do Céu, Fundo do Céu, Ascendente, Descendente e os intermediários. Se não cabe no tamanho normal, a LETRA diminui o necessário. **Conferir os quatro lados antes de entregar, sem esperar ele achar o erro num mapa.**
+- Testar no Tema Céu de verdade (`temaPapiro=false`), nunca só no papiro. Nunca usar o mapa dele nem de cliente sem ele mandar, e nunca mandar imagem inventada.
