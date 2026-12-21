@@ -454,7 +454,18 @@ function desenharRodaSVG(o) {
   /* SEPARA CONJUNÇÕES COLADAS EMPILHANDO POR RAIO, SEM MEXER NO ÂNGULO REAL */
   aplicarEmpilhamentoRadial(outerRingItems, 7.5);
 
-  const latPxPerGrau = 12;
+  /* LATITUDE DOS PLANETAS: a escala (px por grau) cabe DENTRO da roda — o planeta de maior latitude possível (LAT_MAX_GRAUS) para
+     antes da borda onde começam os termos/dodecatemória (estilos invertidos) ou da borda de fora da faixa do zodíaco, já contando o ícone
+     e o grau escrito (MARGEM_ICONE). Tudo proporcional: só a escala encolhe, igual pra todos os planetas. Francês (sem nada por fora): 12 de sempre.
+     LAT_PX_FAIXA (12) continua sendo só a LARGURA da faixa do zodíaco (±9°), não a escala dos planetas. */
+  const LAT_PX_FAIXA = 12, LAT_MAX_GRAUS = 9.5, MARGEM_ICONE = 32;
+  let latPxPerGrau = LAT_PX_FAIXA;
+  if (estiloRoda.invertido || estiloRoda.faixaZodiaco) {
+    const cfgLat = estiloRoda.aneis;
+    const nLat = ['decanos', 'termos', 'dodec'].filter(k => aneisMandalaAtual()[k]).length;
+    const rLimiteLat = estiloRoda.invertido ? cfgLat.base - nLat * cfgLat.larg : pR + (estiloRoda.faixaMeia || 9 * LAT_PX_FAIXA);
+    latPxPerGrau = Math.max(0, Math.min(LAT_PX_FAIXA, (rLimiteLat - pR - MARGEM_ICONE) / LAT_MAX_GRAUS));
+  }
 
   /* Raio externo da faixa de céu/espaço: precisa cobrir o ponto mais
      distante que qualquer planeta (ou a mancha de combustão) possa
@@ -708,7 +719,7 @@ ${temaCeu ? ceuMandala.corpo : ''}`;
       </radialGradient></defs><circle cx="${posSol.x}" cy="${posSol.y}" r="${rSobRaiosGlow}" fill="url(#${gid})"/>`;
   }
   if (estiloRoda.preenchimentoSigno) { // cada signo (do miolo ao arco de cima da faixa) pintado em transparência na cor do elemento (por baixo das fatias de nível, que ficam por cima)
-    const rF = pR + (estiloRoda.faixaMeia || 9 * latPxPerGrau) - 4 - (estiloRoda.faixaLinhaLargura || 0);
+    const rF = pR + (estiloRoda.faixaMeia || 9 * LAT_PX_FAIXA) - 4 - (estiloRoda.faixaLinhaLargura || 0);
     const signosComNivel = new Set(((destaques && destaques.fatias) || []).map(f => f.signIdx).filter(v => v !== null && v !== undefined)); // signo com nível já leva a cor do nível: não leva a do elemento
     for (let i = 0; i < 12; i++) {
       if (signosComNivel.has(i)) continue;
@@ -734,7 +745,7 @@ ${temaCeu ? ceuMandala.corpo : ''}`;
   if (estiloRoda.faixaZodiaco) {
     // Faixa do zodíaco na eclíptica (por trás de tudo). Fora do Tema Céu a linha da eclíptica é de uma cor só.
     svg += montarBandaZodiacoCeuSVG({
-      cx, cy, pR, meia: estiloRoda.faixaMeia || 9 * latPxPerGrau, ref: house1RefAbs, skyRotation, dia: ceuParams ? ceuParams.dia : 1, tinta,
+      cx, cy, pR, meia: estiloRoda.faixaMeia || 9 * LAT_PX_FAIXA, ref: house1RefAbs, skyRotation, dia: ceuParams ? ceuParams.dia : 1, tinta,
       elemCores: ELEMENT_SIGN_COLORS, elemCeu: temaCeu ? { duplo: elemDuplo, pos: corElemPos } : null, signElem: SIGN_ELEMENTS, glifos: MONOLINE_ZODIAC_SVGS,
       rTerra: R.Aspects, rAneis: (estiloRoda.faixaMeia ? pR - estiloRoda.faixaMeia + 4 : R.SignSector), semGlifos: !!estiloRoda.faixaSemGlifos, linhaUnica: !!estiloRoda.faixaLinhaUnica, rTermos: estiloRoda.faixaMeia ? null : R.Termos, linhaLargura: window.__linhaLarguraTeste || estiloRoda.faixaLinhaLargura, eclipticaTracejada: !!estiloRoda.eclipticaTracejada, corUnica: temaCeu ? null : goldColor,
       corNumero: temaCeu ? corCalculadoCeu : null, reto: !!estiloRoda.retas // números das casas: o mesmo branco/azul-escuro dos ícones calculados
