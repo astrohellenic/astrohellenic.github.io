@@ -456,16 +456,13 @@ function desenharRodaSVG(o) {
 
   /* LATITUDE DOS PLANETAS: a escala (px por grau) cabe DENTRO da roda — o planeta de maior latitude possível (LAT_MAX_GRAUS) para
      antes da borda onde começam os termos/dodecatemória (estilos invertidos) ou da borda de fora da faixa do zodíaco, já contando o ícone
-     e o grau escrito (MARGEM_ICONE). Tudo proporcional: só a escala encolhe, igual pra todos os planetas. Francês (sem nada por fora): 12 de sempre.
+     e o grau escrito (MARGEM_ICONE). Tudo proporcional: só a escala encolhe, igual pra todos os planetas. O francês segue a mesma escala dos outros (a da faixa do Astro Hellenic).
      LAT_PX_FAIXA (12) continua sendo só a LARGURA da faixa do zodíaco (±9°), não a escala dos planetas. */
   const LAT_PX_FAIXA = 12, LAT_MAX_GRAUS = 9.5, MARGEM_ICONE = 32;
-  let latPxPerGrau = LAT_PX_FAIXA;
-  if (estiloRoda.invertido || estiloRoda.faixaZodiaco) {
-    const cfgLat = estiloRoda.aneis;
-    const nLat = ['decanos', 'termos', 'dodec'].filter(k => aneisMandalaAtual()[k]).length;
-    const rLimiteLat = estiloRoda.invertido ? cfgLat.base - nLat * cfgLat.larg : pR + (estiloRoda.faixaMeia || 9 * LAT_PX_FAIXA);
-    latPxPerGrau = Math.max(0, Math.min(LAT_PX_FAIXA, (rLimiteLat - pR - MARGEM_ICONE) / LAT_MAX_GRAUS));
-  }
+  const cfgLat = estiloRoda.aneis;
+  const nLat = ['decanos', 'termos', 'dodec'].filter(k => aneisMandalaAtual()[k]).length;
+  const rLimiteLat = estiloRoda.invertido ? cfgLat.base - nLat * cfgLat.larg : pR + (estiloRoda.faixaMeia || 9 * LAT_PX_FAIXA);
+  const latPxPerGrau = Math.max(0, Math.min(LAT_PX_FAIXA, (rLimiteLat - pR - MARGEM_ICONE) / LAT_MAX_GRAUS));
 
   /* Raio externo da faixa de céu/espaço: precisa cobrir o ponto mais
      distante que qualquer planeta (ou a mancha de combustão) possa
