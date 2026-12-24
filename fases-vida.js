@@ -295,12 +295,6 @@ function fvLinhaPlaneta(papel, p) {
   return `<div style="padding:8px 0;"><span class="rotulo">${papel}</span><div style="margin-top:3px;">${fvSituacao(p)}</div></div>`;
 }
 
-/* Rótulo da troca: centrado na marca; se "hoje" está perto, vai pro lado oposto a ele pra a linha preta não passar por cima do texto. */
-function fvAncoraRotulo(idadeTroca, hojeIdade) {
-  if (Math.abs(idadeTroca - hojeIdade) >= 12) return '-50%';
-  return idadeTroca >= hojeIdade ? '0' : '-100%';
-}
-
 /* BARRA DE PROGRESSO (uma por leitura): barra única do nascimento até a troca do senhor da triplicidade (enche e muda de cor, sem número)
    e, dali em diante, azul sem fim, avançando com os anos da vida. Escala de 0 a 90 anos, a mesma da barra de trocas. */
 function fvBarrasProgresso(leituras) {
@@ -321,8 +315,8 @@ function fvLinhaDoTempo(leituras, eventos, hojeIdade) {
   const MAX = 90;
   const pc = (anos) => Math.max(0, Math.min(100, (anos / MAX) * 100));
   const nFaixas = leituras.length;
-  const topoFaixa = (i) => 14 + i * 34;
-  const fimFaixas = topoFaixa(nFaixas - 1) + 14;
+  const topoFaixa = (i) => 14 + i * 48;
+  const fimFaixas = topoFaixa(nFaixas - 1) + 30;
   const ticksTop = fimFaixas + 8;
   const faixas = leituras.map((l, i) => `
       <div class="tempo-trilho" style="position:absolute; left:0; width:${pc(l.r.troca.idade)}%; top:${topoFaixa(i)}px; height:14px; box-sizing:border-box;" title="Fase 1"><div ${enchimentoTempo(Math.max(0, Math.min(1, l.r.idadeHoje / l.r.troca.idade)))}></div></div>
@@ -331,16 +325,19 @@ function fvLinhaDoTempo(leituras, eventos, hojeIdade) {
       <span style="position:absolute; left:-52px; top:${topoFaixa(i) - 3}px; width:48px; display:flex; justify-content:flex-end; gap:2px;">${l.icones || ''}</span>
       <span style="position:absolute; left:${pc(l.r.troca.idade / 2)}%; top:${topoFaixa(i) - 13}px; transform:translateX(-50%); font-size:9.5px; font-weight:700;">fase 1</span>
       <span style="position:absolute; left:${pc((l.r.troca.idade + MAX) / 2)}%; top:${topoFaixa(i) - 13}px; transform:translateX(-50%); font-size:9.5px; font-weight:700;">fase 2</span>
-      <span style="position:absolute; left:${pc(l.r.troca.idade)}%; top:${topoFaixa(i) + 15}px; transform:translateX(${fvAncoraRotulo(l.r.troca.idade, hojeIdade)}); font-size:9.5px; font-weight:700; color:var(--terracota); white-space:nowrap; padding:0 3px;" title="Troca, ${fvAnosMeses(l.r.nascimento, l.r.troca.data)}">troca ${l.rotulo}: ${fvAnosMeses(l.r.nascimento, l.r.troca.data)}</span>`).join('');
+      <span style="position:absolute; left:-52px; right:0; top:${topoFaixa(i) + 16}px; text-align:center; font-size:9.5px; font-weight:700; color:var(--terracota);" title="Troca, ${fvAnosMeses(l.r.nascimento, l.r.troca.data)}">troca ${l.rotulo}: ${fvAnosMeses(l.r.nascimento, l.r.troca.data)}</span>`).join('');
   const ticks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map(a =>
     `<span style="position:absolute; left:${pc(a)}%; transform:translateX(-50%); font-size:9.5px; top:${ticksTop + 14}px;">${a}</span>`).join('');
+  // traço vertical (hoje e eventos) só sobre as barras, em pedaços: nunca passa por cima do texto da troca
+  const traco = (idade, cor, titulo) => leituras.map((l, i) =>
+    `<div style="position:absolute; left:${pc(idade)}%; top:${topoFaixa(i) - (i ? 2 : 10)}px; height:${i ? 18 : 26}px; width:0; border-left:2px solid ${cor};" title="${titulo}"></div>`).join('');
   const marcas = eventos.map((e, i) => `
-      <div style="position:absolute; left:${pc(e.idade)}%; top:4px; height:${fimFaixas + 4}px; width:0; border-left:2px solid var(--terracota);" title="${escapeHtml(e.titulo)}, ${fvFmtAnos(e.idade)}"></div>
+      ${traco(e.idade, 'var(--terracota)', `${escapeHtml(e.titulo)}, ${fvFmtAnos(e.idade)}`)}
       <span style="position:absolute; left:${pc(e.idade)}%; top:${ticksTop + (i % 2 ? 44 : 30)}px; transform:translateX(-50%); font-size:10px; font-weight:700; color:var(--terracota); min-width:16px; text-align:center; border:1px solid var(--terracota); box-sizing:border-box; line-height:14px;">${i + 1}</span>`).join('');
   return `
     <div style="position:relative; height:${ticksTop + 66}px; margin:36px 6px 0 58px;">
       ${faixas}
-      <div style="position:absolute; left:${pc(hojeIdade)}%; top:4px; height:${fimFaixas + 4}px; width:0; border-left:2px solid var(--preto-tinta);" title="Hoje"></div>
+      ${traco(hojeIdade, 'var(--preto-tinta)', 'Hoje')}
       <span style="position:absolute; left:${pc(hojeIdade)}%; top:-18px; transform:translateX(-50%); font-size:9.5px; font-weight:700;">hoje</span>
       ${marcas}
       ${ticks}
@@ -632,7 +629,7 @@ function renderFasesVidaUI(container) {
         ${fvLinhaDoTempo(leituras, lista, rMat.idadeHoje)}
 
         <hr class="divisa">
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:24px; align-items:start;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap:24px; align-items:start;">
           ${blocoMat}
           ${blocoSoc}
         </div>
